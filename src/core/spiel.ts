@@ -14,6 +14,8 @@ import type { Feld, Schritt, TutorialLeitungsLage, TutorialWerte } from './tutor
 import { ERSTE_HAEUSER, TUTORIAL_HAUPTLEITUNG, ursprungskarte } from './start';
 import { tutorialLeitungsLage } from './tutorial-netz';
 import { rohrVorschau, type RohrVorschau } from './rohrvorschau';
+import { VERLUST_FREIGEGEBEN } from './verlust';
+import { freieLeistung_kw } from './verlust-anzeige';
 import { GRUNDPREIS_EUR, bauVorschlag, type BauVorschlag } from './bauvorschlag';
 import { ENGPASS_ERSATZ, engstelleText, mehrereStellenText, engstellenFinden, type Engstelle } from './engstelle';
 
@@ -356,11 +358,13 @@ export class Spiel {
     // Die erste Rechnung (Konstruktor) meldet nichts, sonst wäre nach jedem Laden jedes warme Haus „neu warm“.
     if (alt) for (const id of this.netz.warm) if (!alt.has(id)) this.schritt('haus_warm', id);
   }
-  /** AE-NR18-3: Netz „wie nach dem Bau“ – alle Objekte samt eingezeichneter Leitungen, geplanter Ersatz mit seinem neuen Typ. */
+  /** AE-NR18-3: Netz „wie nach dem Bau“ – alle Objekte samt eingezeichneter Leitungen, geplanter Ersatz mit seinem neuen Typ.
+   *  NR30 (N2): Mit Freigabe bekommen geplante Leitungen und Ersatz das Merkmal wie am Bauende – nur in einer Kopie. */
   private probeNetz(anpassen?: (o: Objekt) => Objekt): Netz {
     const objekte = this.stand.objekte.map((o) => {
       const a = anpassen ? anpassen(o) : o;
-      return a.ersatz ? { ...a, typ: a.ersatz.typ } : a;
+      if (a.ersatz) return VERLUST_FREIGEGEBEN ? { ...a, typ: a.ersatz.typ, mit_verlust: true as const } : { ...a, typ: a.ersatz.typ };
+      return a.geplant && VERLUST_FREIGEGEBEN ? { ...a, mit_verlust: true as const } : a;
     });
     return berechneNetz(objekte, this.stand.innen, this.stand.preisstufe, this.vorlauf_c, this.grundgebuehr_eur);
   }
@@ -1506,11 +1510,12 @@ export class Spiel {
   /** Bedingungen für einen Großabnehmer-Vertrag. */
   vertragBedingungen(o: Objekt): { ok: boolean; fehlt: string[] } {
     const D = KATALOG[o.typ];
-    const ruf = this.ruf_pct(), reserve = this.netz.verfuegbar_kw - this.netz.genutzt_kw;
+    // NR30 (F2b): Ein Vertrag darf keine Leistung versprechen, die der Rohrverlust schon braucht.
+    const ruf = this.ruf_pct(), reserve = freieLeistung_kw(this.netz);
     const fehlt: string[] = [];
     if (!freigeschaltet(this.stand, o.typ)) fehlt.push(`Heizzentrale Stufe ${abStufe(o.typ)}`);
     if (ruf < (D.min_ruf_pct as number)) fehlt.push(`Ruf ${D.min_ruf_pct} % (jetzt ${Math.round(ruf)} %)`);
-    if (D.bedarf_kw && reserve < D.bedarf_kw) fehlt.push(`${D.bedarf_kw} kW freie Leistung (frei: ${Math.max(0, reserve)} kW)`);
+    if (D.bedarf_kw && reserve < D.bedarf_kw) fehlt.push(`${D.bedarf_kw} kW freie Leistung (frei: ${Math.max(0, Math.floor(reserve))} kW)`);
     return { ok: fehlt.length === 0, fehlt };
   }
   vertragUnterschreiben(id: number): Ergebnis {
@@ -1722,9 +1727,10 @@ export class Spiel {
     if (ab?.bau && ab.bau.ende_ms <= t) {
       if (ab.phase === 'planung') { ab.phase = 'offen'; ab.bau = null; this.hinweis('Bauabschnitt bereit – jetzt Häuser anschließen'); this.schritt('abschnitt_offen'); }
       else {
-        for (const o of s.objekte) if (o.geplant) { delete o.geplant; o._pop = t; }
+        // NR30 (AE-NR30-2): Nur Leitungen, die fertig werden, während die Verlustrechnung gilt, verlieren Wärme.
+        for (const o of s.objekte) if (o.geplant) { delete o.geplant; if (VERLUST_FREIGEGEBEN) o.mit_verlust = true; o._pop = t; }
         // E2: Erst jetzt wird getauscht; bis hierher lieferte die alte Leitung.
-        for (const o of s.objekte) if (o.ersatz) { o.typ = o.ersatz.typ; delete o.ersatz; o._pop = t; }
+        for (const o of s.objekte) if (o.ersatz) { o.typ = o.ersatz.typ; delete o.ersatz; if (VERLUST_FREIGEGEBEN) o.mit_verlust = true; o._pop = t; }
         this.vorsehungenVerbrauchen();
         delete s.abschnitt; this.warnliste = [];
         this.hinweis('Bauabschnitt fertig – die Leitungen liegen'); this.ereignisse.push({ art: 'funken', objekt_id: 'heizzentrale' });
