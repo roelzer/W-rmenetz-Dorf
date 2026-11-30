@@ -36,7 +36,8 @@ const N = KONSTANTEN.feldanzahl;
 const ERSTER_SCHLUESSEL = KARTE_OBEN_Y * N;
 const RICHTUNGEN: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const KEINE_RICHTUNG = -1;
-const GRUNDPREIS_EUR = (KATALOG.d25.kosten_eur as number[])[0];
+/** Grundpreis je Wegfeld (25er-Leitung); die Kostenkarte in spiel.ts baut darauf auf, der Knick-Aufschlag ist ein Vielfaches davon. */
+export const GRUNDPREIS_EUR = (KATALOG.d25.kosten_eur as number[])[0];
 const KNICK_EUR = VORSCHLAG.knick_aufschlag * GRUNDPREIS_EUR;
 const STUFEN = VORSCHLAG.max_luecke_felder;
 

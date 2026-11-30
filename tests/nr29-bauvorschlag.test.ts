@@ -165,6 +165,57 @@ describe('NR29 Kern: bauVorschlag', () => {
     expect(v?.zuleitung_reicht).toBe(true);
   });
 
+  it('Zuleitung mit Spreizungsfaktor 2: 25er trägt 30 kW, 10 belegt, 20 frei ≥ 10 kW → reicht', () => {
+    const kunde = neu('efh', 12, 9), efh = neu('efh', 16, 10);
+    const objekte = dorf(neu('d25', 12, 10), neu('d63', 13, 10), kunde, efh);
+    const netz = { ...netzAus(objekte), spreizung_faktor: 2 };
+    const v = bauVorschlag({ netz, objekte, start: f(13, 10), kosten: kostenKarte(objekte), bahn: keineBahn });
+    expect(v?.zuleitung_reicht).toBe(true);
+  });
+
+  it('Abbruch, wenn die größte Leitung die Last nicht mehr trägt: Spreizungsfaktor 0,05 → 160er trägt 45 kW; das vierte Teilstück brächte 50 kW', () => {
+    // Aufbau wie „Strang bis zum Ende“: das vierte Teilstück endet an (23|10) und erreicht dort zwei Häuser (30 + 20 = 50 kW).
+    // Größen bei Faktor 0,05: 90er 13,5 kW, 110er 20 kW, 140er 35 kW.
+    const efhs = [14, 17, 20, 23].map((x) => neu('efh', x, 9));
+    const objekte = dorf(neu('d63', 12, 10), ...efhs, neu('efh', 23, 11));
+    const netz = { ...netzAus(objekte), spreizung_faktor: 0.05 };
+    const kosten = kostenKarte(objekte, (k) => (k >= f(0, 10) && k < f(0, 11) ? 10 : Infinity));
+    const v = bauVorschlag({ netz, objekte, start: f(12, 10), kosten, bahn: keineBahn });
+    expect(v?.haeuser).toEqual(efhs.slice(0, 3).map((h) => h.id));
+    expect(v?.felder.map((x) => [x.feld, x.last_kw, x.typ])).toEqual([
+      [f(13, 10), 30, 'd140'], [f(14, 10), 30, 'd140'], [f(15, 10), 20, 'd110'], [f(16, 10), 20, 'd110'],
+      [f(17, 10), 20, 'd110'], [f(18, 10), 10, 'd90'], [f(19, 10), 10, 'd90'], [f(20, 10), 10, 'd90'],
+    ]);
+  });
+
+  it('Gleichstand: zwei Häuser gleich teuer (je 1 Feld, 10 €) → das an der kleineren Feldnummer zuerst; das zweite läge neben dem Start (Ring) und fehlt', () => {
+    const nord = neu('efh', 12, 8), sued = neu('efh', 12, 12);
+    const offen = new Set([f(12, 9), f(12, 11)]);
+    const v = vorschlagFuer(dorf(neu('d63', 12, 10), nord, sued), f(12, 10), (k) => (offen.has(k) ? 10 : Infinity));
+    expect(v?.felder.map((x) => x.feld)).toEqual([f(12, 9)]);
+    expect(v?.haeuser).toEqual([nord.id]);
+  });
+
+  it('Ring: das nächste Teilstück darf nicht neben das Startfeld zurückführen', () => {
+    // Erstes Teilstück (13|10) zum Haus (14|10). Das zweite Haus (12|12) wäre nur über (13|11), (12|11) erreichbar;
+    // (12|11) grenzt an den Start (12|10) → Ring (12|10)–(13|10)–(13|11)–(12|11).
+    const erstes = neu('efh', 14, 10), zweites = neu('efh', 12, 12);
+    const offen = new Set([f(13, 10), f(13, 11), f(12, 11)]);
+    const v = vorschlagFuer(dorf(neu('d63', 12, 10), erstes, zweites), f(12, 10), (k) => (offen.has(k) ? 10 : Infinity));
+    expect(v?.haeuser).toEqual([erstes.id]);
+    expect(v?.felder.map((x) => x.feld)).toEqual([f(13, 10)]);
+  });
+
+  it('Knick zählt über das Teilstück hinaus: nach Ankunft nach Osten geht es erst geradeaus weiter (1 Knick statt 2)', () => {
+    // Teilstück 1: (13|10), (14|10) nach Osten zum Haus (14|11). Teilstück 2 zum Randfeld (15|9) des Hauses (15|8):
+    // über (15|10) = 20 € + 1 Knick = 22,5 €; über (14|9) = 20 € + 2 Knicke (Ost→Nord→Ost) = 25 €.
+    const erstes = neu('efh', 14, 11), zweites = neu('efh', 15, 8);
+    const offen = new Set([f(13, 10), f(14, 10), f(15, 10), f(15, 9), f(14, 9)]);
+    const v = vorschlagFuer(dorf(neu('d63', 12, 10), erstes, zweites), f(12, 10), (k) => (offen.has(k) ? 10 : Infinity));
+    expect(v?.haeuser).toEqual([erstes.id, zweites.id]);
+    expect(v?.felder.map((x) => x.feld)).toEqual([f(13, 10), f(14, 10), f(15, 10), f(15, 9)]);
+  });
+
   it('Bahnfelder kommen aus der Eingabe', () => {
     const objekte = dorf(neu('d63', 12, 10), neu('efh', 15, 10));
     const v = bauVorschlag({ netz: netzAus(objekte), objekte, start: f(12, 10), kosten: kostenKarte(objekte), bahn: (k) => k === f(14, 10) });
@@ -193,8 +244,8 @@ function spielMit(stufe: number, nurHz: boolean, vorher?: (st: Spielstand) => vo
   s.neuBerechnen();
   return s;
 }
-function hausDazu(s: Spiel, x: number, y: number): Objekt {
-  const o: Objekt = { id: s.stand.naechste_id++, typ: 'efh', x, y, stufe: 1, bau: null, kasse_eur: 0, ohne_station: true };
+function hausDazu(s: Spiel, x: number, y: number, typ: TypId = 'efh'): Objekt {
+  const o: Objekt = { id: s.stand.naechste_id++, typ, x, y, stufe: 1, bau: null, kasse_eur: 0, ohne_station: true };
   s.stand.objekte.push(o);
   s.neuBerechnen();
   return o;
@@ -355,7 +406,93 @@ describe('NR29 Spiel: bauVorschlag', () => {
     expect(v.felder.filter((x) => x.bahn).length).toBe(2);
   });
 
-  it('test_nr29_laufzeit: größte Karte, ≥ 30 offene Häuser, 7 verschiedene Startfelder → Median < 8 ms', () => {
+  it('Sackgasse (Prüf-Schwerpunkt 1): Haus nur über Felder neben einer anderen geplanten Leitung erreichbar → fehlt, kein Ring', () => {
+    const s = spielMit(1, true);
+    // Leitung A senkrecht x = 12 von (12|12) bis (12|18); Leitung B auf der Hauptstraße x = 10 von (10|11) bis (10|13) = Start.
+    zeichne(s, 'd25', [12, 13, 14, 15, 16, 17, 18].map((y) => [12, y] as [number, number]));
+    zeichne(s, 'd25', [[10, 11], [10, 12], [10, 13]]);
+    const erstes = hausDazu(s, 9, 16);
+    // Das letzte Haus (11|19): Randfelder (12|19) und (11|18) grenzen an A, (10|19) und (11|20) sind mit Steinen belegt.
+    for (const [x, y] of [[10, 19], [11, 20]]) s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'stein', x, y, stufe: 1, bau: null, kasse_eur: 0 });
+    hausDazu(s, 11, 19);
+    const v = s.bauVorschlag(10, 13)!;
+    expect(v.haeuser).toEqual([erstes.id]);
+    expect(xy(v)).toEqual([[10, 14], [10, 15], [10, 16]]);
+  });
+
+  it('Start-Rückfall nimmt nur geplante Leitungen: gebaute Leitung mit höherer ID zählt nicht', () => {
+    const s = spielMit(1, true);
+    zeichne(s, 'd25', [[12, 12]]);
+    s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'd25', x: 13, y: 11, stufe: 1, bau: null, kasse_eur: 0 });
+    s.neuBerechnen();
+    hausDazu(s, 12, 15);
+    expect(xy(s.bauVorschlag(null, null)!)).toEqual([[12, 13], [12, 14]]);
+  });
+
+  it('frei_ab_stufe: zwei Bäckereien (je 30.000 kWh ÷ 1.500 h = 20 kW) und ein EFH (10 kW) brauchen einen 50er, frei erst ab Stufe 2', () => {
+    const s = spielMit(1, true);
+    zeichne(s, 'd25', [[12, 12], [13, 12], [14, 12], [14, 13]]);
+    // Alle drei grenzen an (14|15); geradeaus (14|14), (14|15) für 2 × 1.510 € ist billiger als jeder Weg mit Knick,
+    // (13|13) grenzt an die geplante Leitung (13|12), und die Straßen x = 10 und x = 17 liegen zu weit weg.
+    hausDazu(s, 13, 15, 'baeck'); hausDazu(s, 15, 15, 'baeck'); hausDazu(s, 14, 16);
+    const v = s.bauVorschlag(14, 13)!;
+    expect(v.felder.map((x) => [feldVon(x.feld), x.typ, x.last_kw])).toEqual([[[14, 14], 'd50', 50], [[14, 15], 'd50', 50]]);
+    expect(v.frei_ab_stufe).toEqual(new Map([['d50', 2]]));
+  });
+
+  it('geklärte Gestattung macht die Wiese günstig, und der Zwischenspeicher merkt die neue Gestattung', () => {
+    const s = spielMit(1, true);
+    hausDazu(s, 12, 16);
+    zeichne(s, 'd25', [[10, 11], [10, 12], [10, 13]]);
+    const vorher = s.bauVorschlag(10, 13)!;
+    expect(xy(vorher)).toEqual([[10, 14], [10, 15], [10, 16], [10, 17], [11, 17], [12, 17]]);
+    // Wiesenfeld (11|16) geklärt: 3 Straßenfelder + (11|16) = 40 € + 1 Knick 2,5 € < 6 Straßenfelder 60 € + 2,5 €.
+    s.stand.gestattungen = [f(11, 16)];
+    expect(xy(s.bauVorschlag(10, 13)!)).toEqual([[10, 14], [10, 15], [10, 16], [11, 16]]);
+  });
+
+  it('Zwischenspeicher merkt eine neue Freischaltung (Spülbohrung) auch ohne neues Netz', () => {
+    const strang: Array<[number, number]> = [[12, 12], [13, 12], [14, 12], [15, 12], [16, 12], [17, 12], [18, 12], [18, 13], [18, 14]];
+    const s = spielMit(1, true);
+    hausDazu(s, 22, 14);
+    zeichne(s, 'd25', strang);
+    expect(s.bauVorschlag(18, 14)).toBeNull();
+    s.stand.objekte.find((o) => o.typ === 'hz')!.stufe = 2;
+    expect(s.bauVorschlag(18, 14)).not.toBeNull();
+  });
+
+  it('Spülbohrung kostet: das Haus diesseits über die Ringstraße (52,50 €) vor dem jenseits des Flusses (2 × 8.010 € + 10 €)', () => {
+    const s = spielMit(2, true);
+    hausDazu(s, 22, 14);
+    const diesseits = hausDazu(s, 18, 18);
+    zeichne(s, 'd25', [[12, 12], [13, 12], [14, 12], [15, 12], [16, 12], [17, 12], [18, 12], [18, 13], [18, 14]]);
+    // Ohne Bohrkosten wäre (19|14), (20|14), (21|14) für 30 € das billigste Teilstück. Mit Bohrung kostet es 16.030 €;
+    // (17|14)…(17|18) auf der Ringstraße Ost kostet 5 × 10 € + 1 Knick 2,50 €. Von (17|18) liegt das Haus jenseits zu weit.
+    const v = s.bauVorschlag(18, 14)!;
+    expect(v.haeuser).toEqual([diesseits.id]);
+    expect(xy(v)).toEqual([[17, 14], [17, 15], [17, 16], [17, 17], [17, 18]]);
+  });
+
+  it('Bahnquerung kostet: erst das Haus südlich der Gleise (7 Wiesenfelder), dann erst nördlich', () => {
+    const s = spielMit(6, true);
+    s.stand.nordviertel = true;
+    const nord = hausDazu(s, 12, -5), sued = hausDazu(s, 20, -1);
+    zeichne(s, 'd25', [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1].map((y) => [12, y] as [number, number]));
+    const v = s.bauVorschlag(12, -1)!;
+    expect(v.haeuser[0]).toBe(sued.id);
+    expect(v.haeuser).not.toContain(nord.id);
+  });
+
+  it('Felder unterhalb der Karte und belegte Felder sind nicht begehbar', () => {
+    const s = spielMit(1, true);
+    zeichne(s, 'd25', [...[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map((y) => [12, y] as [number, number]), [13, 23]]);
+    // Haus (15|23) am Kartenrand: (14|23), (16|23), (15|22) mit Steinen belegt, (15|24) liegt außerhalb der Karte (24 Zeilen).
+    for (const [x, y] of [[14, 23], [16, 23], [15, 22]]) s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'stein', x, y, stufe: 1, bau: null, kasse_eur: 0 });
+    hausDazu(s, 15, 23);
+    expect(s.bauVorschlag(13, 23)).toBeNull();
+  });
+
+  it('test_nr29_laufzeit:größte Karte, ≥ 30 offene Häuser, 7 verschiedene Startfelder → Median < 8 ms', () => {
     const s = spielMit(6, false, (st) => { nordviertelAnlegen(st); neubaugebietAnlegen(st, T0); });
     const offen = s.stand.objekte.filter((o) => KATALOG[o.typ].kategorie === 'haus' && zaehltFuerVorschau(o));
     expect(offen.length).toBeGreaterThanOrEqual(30);

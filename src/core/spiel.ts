@@ -14,7 +14,7 @@ import type { Feld, Schritt, TutorialLeitungsLage, TutorialWerte } from './tutor
 import { ERSTE_HAEUSER, TUTORIAL_HAUPTLEITUNG, ursprungskarte } from './start';
 import { tutorialLeitungsLage } from './tutorial-netz';
 import { rohrVorschau, type RohrVorschau } from './rohrvorschau';
-import { bauVorschlag, type BauVorschlag } from './bauvorschlag';
+import { GRUNDPREIS_EUR, bauVorschlag, type BauVorschlag } from './bauvorschlag';
 import { ENGPASS_ERSATZ, engstelleText, mehrereStellenText, engstellenFinden, type Engstelle } from './engstelle';
 
 const N = KONSTANTEN.feldanzahl;
@@ -1333,7 +1333,6 @@ export class Spiel {
       if (!o.geplant || o.y * N + o.x === start) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (o.x + dx >= 0 && o.x + dx < N) ring.add((o.y + dy) * N + o.x + dx);
     }
-    const grund_eur = (KATALOG.d25.kosten_eur as number[])[0];
     const kosten = new Float64Array(belegung.length).fill(Infinity);
     alleSchluessel(belegung).forEach((k, i) => {
       const [fx, fy] = feldVon(k);
@@ -1342,7 +1341,7 @@ export class Spiel {
       if ((fluss && !spuelbohrung) || (reserve && ueberlapptAusbau(fx, fy, 1, reserve))) return;
       // Gestattung zählt als Routing-Gewicht auch vor ihrer Freischaltung (Präzedenz ENTSCHEIDUNGEN 2026-11-05 A88 P2).
       const gestattung = !this.istStrasse(fx, fy) && !fluss && !bahn && !geklaert.has(k);
-      kosten[i] = grund_eur + (gestattung ? KONSTANTEN.gestattung_eur_je_feld : 0) + (fluss ? KONSTANTEN.bohrung_eur_je_feld : 0) + (bahn ? KONSTANTEN.querung_eur_je_feld : 0);
+      kosten[i] = GRUNDPREIS_EUR + (gestattung ? KONSTANTEN.gestattung_eur_je_feld : 0) + (fluss ? KONSTANTEN.bohrung_eur_je_feld : 0) + (bahn ? KONSTANTEN.querung_eur_je_feld : 0);
     });
     return kosten;
   }
