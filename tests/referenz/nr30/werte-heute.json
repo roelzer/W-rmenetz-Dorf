@@ -1,0 +1,238 @@
+{
+  "nr27/altstand-stufe6-layout3.json": {
+    "befund": "ok",
+    "betriebskosten_eur_min": 0,
+    "genutzt_kw": 0,
+    "verfuegbar_kw": 60,
+    "bedarf_kw": 0,
+    "warm": [],
+    "kalt": [],
+    "vertrag": {
+      "46": {
+        "typ": "bad",
+        "ok": true,
+        "fehlt": []
+      },
+      "47": {
+        "typ": "gewerbe",
+        "ok": true,
+        "fehlt": []
+      },
+      "48": {
+        "typ": "klinik",
+        "ok": false,
+        "fehlt": [
+          "70 kW freie Leistung (frei: 60 kW)"
+        ]
+      }
+    }
+  },
+  "nr27/altstand-mitten-im-bau.json": {
+    "befund": "ok",
+    "betriebskosten_eur_min": 6.4,
+    "genutzt_kw": 16,
+    "verfuegbar_kw": 60,
+    "bedarf_kw": 16,
+    "warm": [
+      19
+    ],
+    "kalt": [],
+    "vertrag": {
+      "46": {
+        "typ": "bad",
+        "ok": false,
+        "fehlt": [
+          "45 kW freie Leistung (frei: 44 kW)"
+        ]
+      },
+      "47": {
+        "typ": "gewerbe",
+        "ok": true,
+        "fehlt": []
+      },
+      "48": {
+        "typ": "klinik",
+        "ok": false,
+        "fehlt": [
+          "70 kW freie Leistung (frei: 44 kW)"
+        ]
+      }
+    }
+  },
+  "nr30/altstand-v3-grossnetz.json": {
+    "befund": "ok",
+    "betriebskosten_eur_min": 15.84,
+    "genutzt_kw": 90,
+    "verfuegbar_kw": 120,
+    "bedarf_kw": 187,
+    "warm": [
+      13,
+      25,
+      27,
+      29,
+      35,
+      38,
+      44
+    ],
+    "kalt": [
+      [
+        17,
+        "leitung"
+      ],
+      [
+        18,
+        "leitung"
+      ],
+      [
+        30,
+        "leitung"
+      ],
+      [
+        43,
+        "leitung"
+      ],
+      [
+        46,
+        "waerme"
+      ]
+    ],
+    "vertrag": {
+      "46": {
+        "typ": "bad",
+        "ok": false,
+        "fehlt": [
+          "45 kW freie Leistung (frei: 30 kW)"
+        ]
+      },
+      "47": {
+        "typ": "gewerbe",
+        "ok": true,
+        "fehlt": []
+      },
+      "48": {
+        "typ": "klinik",
+        "ok": false,
+        "fehlt": [
+          "70 kW freie Leistung (frei: 30 kW)"
+        ]
+      }
+    }
+  },
+  "nr30/altstand-v2-grossnetz.json": {
+    "befund": "migriert",
+    "betriebskosten_eur_min": 15.84,
+    "genutzt_kw": 90,
+    "verfuegbar_kw": 120,
+    "bedarf_kw": 187,
+    "warm": [
+      13,
+      25,
+      27,
+      29,
+      35,
+      38,
+      44
+    ],
+    "kalt": [
+      [
+        17,
+        "leitung"
+      ],
+      [
+        18,
+        "leitung"
+      ],
+      [
+        30,
+        "leitung"
+      ],
+      [
+        43,
+        "leitung"
+      ],
+      [
+        46,
+        "waerme"
+      ]
+    ],
+    "vertrag": {
+      "46": {
+        "typ": "bad",
+        "ok": false,
+        "fehlt": [
+          "45 kW freie Leistung (frei: 30 kW)"
+        ]
+      },
+      "47": {
+        "typ": "gewerbe",
+        "ok": true,
+        "fehlt": []
+      },
+      "48": {
+        "typ": "klinik",
+        "ok": false,
+        "fehlt": [
+          "70 kW freie Leistung (frei: 30 kW)"
+        ]
+      }
+    }
+  },
+  "nr30/altstand-v3-knapp.json": {
+    "befund": "ok",
+    "betriebskosten_eur_min": 64.68,
+    "genutzt_kw": 135,
+    "verfuegbar_kw": 135,
+    "bedarf_kw": 187,
+    "warm": [
+      13,
+      25,
+      27,
+      29,
+      35,
+      38,
+      44,
+      46
+    ],
+    "kalt": [
+      [
+        17,
+        "leitung"
+      ],
+      [
+        18,
+        "leitung"
+      ],
+      [
+        30,
+        "leitung"
+      ],
+      [
+        43,
+        "leitung"
+      ]
+    ],
+    "vertrag": {
+      "46": {
+        "typ": "bad",
+        "ok": false,
+        "fehlt": [
+          "Ruf 55 % (jetzt 44 %)",
+          "45 kW freie Leistung (frei: 0 kW)"
+        ]
+      },
+      "47": {
+        "typ": "gewerbe",
+        "ok": true,
+        "fehlt": []
+      },
+      "48": {
+        "typ": "klinik",
+        "ok": false,
+        "fehlt": [
+          "Ruf 65 % (jetzt 44 %)",
+          "70 kW freie Leistung (frei: 0 kW)"
+        ]
+      }
+    }
+  }
+}
