@@ -1089,7 +1089,12 @@ export class Spiel {
   gestattungsFelder(): number[] {
     if (!freigeschaltet(this.stand, 'gestattung')) return []; // A88/F1: vor der Freischaltung kostenlos
     const geklaert = new Set(this.stand.gestattungen ?? []);
-    return this.stand.objekte.filter((o) => o.geplant && !this.istStrasse(o.x, o.y) && !this.istFluss(o.x, o.y) && !istBahn(o.x, o.y) && !geklaert.has(o.y * N + o.x)).map((o) => o.y * N + o.x);
+    return this.stand.objekte.filter((o) => o.geplant && this.brauchtGestattung(o.x, o.y, geklaert)).map((o) => o.y * N + o.x);
+  }
+  /** A45: Ein Leitungsfeld abseits der Straße braucht eine Gestattung, außer im Fluss (Spülbohrung), auf den Gleisen (Querung)
+   *  oder wenn sie schon geklärt ist. Gemeinsam für die Abschnittskosten und die Kostenkarte des Bauvorschlags. */
+  private brauchtGestattung(x: number, y: number, geklaert: ReadonlySet<number>): boolean {
+    return !this.istStrasse(x, y) && !this.istFluss(x, y) && !istBahn(x, y) && !geklaert.has(y * N + x);
   }
   /** A46: Geplante Leitungsfelder im Fluss: dort ist eine Spülbohrung nötig. */
   bohrungsFelder(): number[] { return this.stand.objekte.filter((o) => o.geplant && this.istFluss(o.x, o.y)).map((o) => o.y * N + o.x); }
@@ -1343,8 +1348,7 @@ export class Spiel {
       const fluss = this.istFluss(fx, fy), bahn = istBahn(fx, fy);
       if ((fluss && !spuelbohrung) || (reserve && ueberlapptAusbau(fx, fy, 1, reserve))) return;
       // Gestattung zählt als Routing-Gewicht auch vor ihrer Freischaltung (Präzedenz ENTSCHEIDUNGEN 2026-11-05 A88 P2).
-      const gestattung = !this.istStrasse(fx, fy) && !fluss && !bahn && !geklaert.has(k);
-      kosten[i] = GRUNDPREIS_EUR + (gestattung ? KONSTANTEN.gestattung_eur_je_feld : 0) + (fluss ? KONSTANTEN.bohrung_eur_je_feld : 0) + (bahn ? KONSTANTEN.querung_eur_je_feld : 0);
+      kosten[i] = GRUNDPREIS_EUR + (this.brauchtGestattung(fx, fy, geklaert) ? KONSTANTEN.gestattung_eur_je_feld : 0) + (fluss ? KONSTANTEN.bohrung_eur_je_feld : 0) + (bahn ? KONSTANTEN.querung_eur_je_feld : 0);
     });
     return kosten;
   }
