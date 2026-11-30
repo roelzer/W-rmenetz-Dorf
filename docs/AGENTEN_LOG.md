@@ -872,3 +872,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:03 | ■ 🟡 | rechercheur | Ampel: GELB. Die Kernzahlen der Recherche stimmen. Die genutzte ENERPIPE-Ausgabe ist aber veraltet, und die Spielformel hat eine Falle. Ich habe keinen Commit g ([Bericht](docs/pruefberichte/20261130-080327-rechercheur-ae2abea308f28c748.md)) |
 | 2026-11-30 08:08 | ■ 🟡 | architekt | 🟡 GELB – Der Plan steht und ist committet (ee6a1b0). Drei Dinge fehlen noch, bevor gebaut werden kann: Simon muss eine Fachfrage beantworten (welche Dämmk ([Bericht](docs/pruefberichte/20261130-080822-architekt-a68b0f696103ef213.md)) |
 | 2026-11-30 08:08 | ▶ | kritiker | Kritiker-Probe Bauplan NR25/29/30 |
+| 2026-11-30 08:14 | ■ 🟡 | kritiker | 🟡 GELB – Kritiker-Prüfung Bauplan NR25 · NR29 · NR30 (docs/bauplaene/NR25-29-30.md, Fassung 1)  ([Bericht](docs/pruefberichte/20261130-081451-kritiker-a030a71b7777a27e0.md)) |
+| 2026-11-30 08:15 | ▶ | architekt | Bauplan NR25/29/30 überarbeiten |
