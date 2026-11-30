@@ -899,3 +899,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 09:49 | ▶ | tester | Tester-Vorarbeit P3/P4 |
 | 2026-11-30 09:49 | ▶ | fachpruefer | Fachprüfer Wortlaut Texte NR25/29/30 |
 | 2026-11-30 09:55 | ■ 🔴 | fachpruefer | 🔴 **Fachprüfung (Modus plan) der Spieltexte und Zahlen für NR25, NR29 und NR30, vor dem Bau**  ([Bericht](docs/pruefberichte/20261130-095558-fachpruefer-a5b3ff6a5a03078ba.md)) |
+| 2026-11-30 10:05 | ■ 🟡 | tester | 🟡 Gelb: Beide Vorarbeiten sind fertig, committet und registriert. Gelb, weil die Browser-Abnahme schon vor meiner Änderung rot war. 14 Prüfpunkte schlagen  ([Bericht](docs/pruefberichte/20261130-100558-tester-ae6bcba1a4e6b51a8.md)) |
