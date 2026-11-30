@@ -875,3 +875,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:14 | ■ 🟡 | kritiker | 🟡 GELB – Kritiker-Prüfung Bauplan NR25 · NR29 · NR30 (docs/bauplaene/NR25-29-30.md, Fassung 1)  ([Bericht](docs/pruefberichte/20261130-081451-kritiker-a030a71b7777a27e0.md)) |
 | 2026-11-30 08:15 | ▶ | architekt | Bauplan NR25/29/30 überarbeiten |
 | 2026-11-30 08:23 | ■ 🟡 | architekt | 🟡 GELB – Der Bauplan ist überarbeitet (jetzt Fassung 2). Alle Kritiker-Befunde und Rückfragen sind eingearbeitet und als Commit 2f13dfc gespeichert (nich ([Bericht](docs/pruefberichte/20261130-082319-architekt-ade159730406ddaf0.md)) |
+| 2026-11-30 08:33 | ▶ | architekt | Architekt: Bauplan nach F2-Antworten |
+| 2026-11-30 08:33 | ▶ | designer | Designer D1: Vorschlag, Schilder, Schalter |
