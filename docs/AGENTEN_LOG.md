@@ -865,3 +865,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 07:32 | ■ 🟡 | rechercheur | STATUS: BLOCKIERT (Kontext voll). Ampel 🟡. Das Dokument ist geschrieben, aber NICHT committet. Ich habe in diesem Lauf kein Bash-Werkzeug (nur Lesen, Suchen, ([Bericht](docs/pruefberichte/20261130-073211-rechercheur-aa865b70275a766c5.md)) |
 | 2026-11-30 07:32 | ▶ | rechercheur | Gegenprüfung Leitungsführung |
 | 2026-11-30 07:37 | ■ 🟡 | rechercheur | Ampel: GELB. Die Gegenprüfung ist geschrieben, aber NICHT committet: ich hatte kein Bash und damit kein git. Bitte den Commit machen, nur diese Datei: /home/us ([Bericht](docs/pruefberichte/20261130-073734-rechercheur-a4293fd8aa60ab990.md)) |
+| 2026-11-30 07:41 | ▶ | rechercheur | Recherche Wärmeverlust Enerpipe je Größe |
