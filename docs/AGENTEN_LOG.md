@@ -886,3 +886,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:54 | ■ 🟢 | entwickler | 🟢 **Status: FERTIG**  ([Bericht](docs/pruefberichte/20261130-085449-entwickler-abfe673ad2dacf531.md)) |
 | 2026-11-30 08:54 | ▶ | reviewer | Reviewer Paket P1 |
 | 2026-11-30 08:59 | ■ 🟢 | reviewer | 🟢 **Freigegeben: P1 (NR25 Kern, Leistung je Leitung und Trassenstück)**  ([Bericht](docs/pruefberichte/20261130-085915-reviewer-ab1eb9079a9545998.md)) |
+| 2026-11-30 09:03 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Grund: Kontext voll) 🔴, aber nah an fertig  ([Bericht](docs/pruefberichte/20261130-090356-entwickler-ad16c2f9a9d761b7d.md)) |
+| 2026-11-30 09:04 | ▶ | entwickler | Entwickler P2: Selbstprüfung abschließen |
