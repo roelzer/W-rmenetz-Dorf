@@ -910,3 +910,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:28 | ▶ | entwickler | Entwickler P4a: Selbstprüfung abschließen |
 | 2026-11-30 10:34 | ■ 🟡 | entwickler | ## 🟡 Status: FERTIG_MIT_BEDENKEN  ([Bericht](docs/pruefberichte/20261130-103440-entwickler-a283119038e316ce0.md)) |
 | 2026-11-30 10:34 | ▶ | reviewer | Reviewer Paket P3 |
+| 2026-11-30 10:40 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN.** Paket P4a ist fertig. Das Bedenken betrifft die Breite der Kennzeile: Ich weiche dafür bewusst von einem Wert im Gestaltu ([Bericht](docs/pruefberichte/20261130-104030-entwickler-a2e6afe1c2732b109.md)) |
+| 2026-11-30 10:40 | ▶ | reviewer | Reviewer Paket P4a |
