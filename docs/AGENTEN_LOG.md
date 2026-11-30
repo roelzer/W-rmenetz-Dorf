@@ -867,3 +867,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 07:37 | ■ 🟡 | rechercheur | Ampel: GELB. Die Gegenprüfung ist geschrieben, aber NICHT committet: ich hatte kein Bash und damit kein git. Bitte den Commit machen, nur diese Datei: /home/us ([Bericht](docs/pruefberichte/20261130-073734-rechercheur-a4293fd8aa60ab990.md)) |
 | 2026-11-30 07:41 | ▶ | rechercheur | Recherche Wärmeverlust Enerpipe je Größe |
 | 2026-11-30 07:47 | ■ 🟡 | rechercheur | Ampel: GELB. Die Dokumentdatei ist /home/user/W-rmenetz-Dorf/docs/recherche/verluste-enerpipe.md. Ich hatte kein Bash und habe nichts committet, das macht der P ([Bericht](docs/pruefberichte/20261130-074733-rechercheur-a4627fc7681d6b7d2.md)) |
+| 2026-11-30 07:56 | ▶ | rechercheur | Gegenprüfung Verluste Enerpipe |
+| 2026-11-30 07:56 | ▶ | architekt | Architekt-Plan NR25/NR29/NR30 |
