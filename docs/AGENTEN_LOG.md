@@ -890,3 +890,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 09:04 | ▶ | entwickler | Entwickler P2: Selbstprüfung abschließen |
 | 2026-11-30 09:21 | ■  | entwickler | **Status: FERTIG_MIT_BEDENKEN** (gelb)  ([Bericht](docs/pruefberichte/20261130-092123-entwickler-ad01aa13f43660a17.md)) |
 | 2026-11-30 09:21 | ▶ | reviewer | Reviewer Paket P2 |
+| 2026-11-30 09:32 | ■ 🔴 | reviewer | 🔴 Ampel ROT: Nachbesserung nötig, ein Befund „Wichtig“, der Aufwand ist klein  ([Bericht](docs/pruefberichte/20261130-093241-reviewer-a2cf4cbeeee301587.md)) |
+| 2026-11-30 09:32 | ▶ | entwickler | Entwickler P2 Fix-Runde |
