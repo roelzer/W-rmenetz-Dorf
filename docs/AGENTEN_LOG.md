@@ -877,3 +877,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:23 | ■ 🟡 | architekt | 🟡 GELB – Der Bauplan ist überarbeitet (jetzt Fassung 2). Alle Kritiker-Befunde und Rückfragen sind eingearbeitet und als Commit 2f13dfc gespeichert (nich ([Bericht](docs/pruefberichte/20261130-082319-architekt-ade159730406ddaf0.md)) |
 | 2026-11-30 08:33 | ▶ | architekt | Architekt: Bauplan nach F2-Antworten |
 | 2026-11-30 08:33 | ▶ | designer | Designer D1: Vorschlag, Schilder, Schalter |
+| 2026-11-30 08:38 | ■ 🟢 | architekt | 🟢 **Grün.** Simons vier Antworten stehen jetzt im Bauplan und im Architektur-Dokument. Die Wege, die er nicht gewählt hat, sind gestrichen. Die neue Regel  ([Bericht](docs/pruefberichte/20261130-083847-architekt-aca9494fb8e022d53.md)) |
+| 2026-11-30 08:38 | ▶ | kritiker | Kritiker: Fassung 3 gegenprüfen |
