@@ -502,13 +502,19 @@ export class Spiel {
     if (this.sperrtAusbaureserve(t, x, y, s, alt?.bestand)) return false;
     const belegung = belegungskarte(this.stand.objekte, alt);
     for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
-      if (belegtId(belegung, (y + dy) * N + x + dx)) return false;
-      // A46: Auf Straßen steht nichts (außer Leitungen, Laternen, Bänke); im Fluss nur Leitungen (per Spülbohrung)
-      const fx = x + dx, fy = y + dy;
-      if (nordSperre(this.stand, t, fx, fy) !== null) return false;
-      if (!istLeitung(t) && this.istFluss(fx, fy)) return false;
-      if (!istLeitung(t) && KATALOG[t].kategorie !== 'deko' && this.istStrasse(fx, fy)) return false;
+      if (!this.feldFrei(t, x + dx, y + dy, belegung)) return false;
     }
+    return true;
+  }
+
+  /** Platzier-Regeln für ein einzelnes Feld – gemeinsam für kannPlatzieren und die Kostenkarte des Bauvorschlags (AE-NR29-1).
+   *  Die Belegungskarte kommt fertig herein, weil die Kostenkarte das für jedes Kartenfeld fragt (AE-NR29-5). */
+  private feldFrei(t: TypId, fx: number, fy: number, belegung: Int32Array): boolean {
+    if (belegtId(belegung, fy * N + fx)) return false;
+    // A46: Auf Straßen steht nichts (außer Leitungen, Laternen, Bänke); im Fluss nur Leitungen (per Spülbohrung)
+    if (nordSperre(this.stand, t, fx, fy) !== null) return false;
+    if (!istLeitung(t) && this.istFluss(fx, fy)) return false;
+    if (!istLeitung(t) && KATALOG[t].kategorie !== 'deko' && this.istStrasse(fx, fy)) return false;
     return true;
   }
 
