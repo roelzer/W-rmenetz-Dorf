@@ -889,3 +889,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 09:03 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Grund: Kontext voll) 🔴, aber nah an fertig  ([Bericht](docs/pruefberichte/20261130-090356-entwickler-ad16c2f9a9d761b7d.md)) |
 | 2026-11-30 09:04 | ▶ | entwickler | Entwickler P2: Selbstprüfung abschließen |
 | 2026-11-30 09:21 | ■  | entwickler | **Status: FERTIG_MIT_BEDENKEN** (gelb)  ([Bericht](docs/pruefberichte/20261130-092123-entwickler-ad01aa13f43660a17.md)) |
+| 2026-11-30 09:21 | ▶ | reviewer | Reviewer Paket P2 |
