@@ -869,3 +869,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 07:47 | ■ 🟡 | rechercheur | Ampel: GELB. Die Dokumentdatei ist /home/user/W-rmenetz-Dorf/docs/recherche/verluste-enerpipe.md. Ich hatte kein Bash und habe nichts committet, das macht der P ([Bericht](docs/pruefberichte/20261130-074733-rechercheur-a4627fc7681d6b7d2.md)) |
 | 2026-11-30 07:56 | ▶ | rechercheur | Gegenprüfung Verluste Enerpipe |
 | 2026-11-30 07:56 | ▶ | architekt | Architekt-Plan NR25/NR29/NR30 |
+| 2026-11-30 08:03 | ■ 🟡 | rechercheur | Ampel: GELB. Die Kernzahlen der Recherche stimmen. Die genutzte ENERPIPE-Ausgabe ist aber veraltet, und die Spielformel hat eine Falle. Ich habe keinen Commit g ([Bericht](docs/pruefberichte/20261130-080327-rechercheur-ae2abea308f28c748.md)) |
