@@ -2,7 +2,7 @@ import {
   ABGLEICH_PAUSE_MS, ANDI_BUDGET_SCHRITT, KATALOG, KONSTANTEN, LEITUNGEN, PREISSTUFEN, UPGRADES, VORLAUF, HELFER, ABSCHNITT_HELFER, DACH_PV, HZ_ZIELE, SPREIZUNG_BASIS_K, SPIELJAHR_MS, SPIELMONAT_MS, MONATE, MONATSANTEIL_PROMILLE, GRUNDGEBUEHR, MIN_VORLAUF_C, MIN_RUECKLAUF_C, STATIONEN, passendeStation, passendePufferStation, istPufferStation, stationHolen, hatStufen, istAltanlage, istLeitung, istQuelle, type Station, type TypId,
 } from './katalog';
 import {
-  belegtId, belegungskarte, berechneNetz, leitungsNachbarn, mittlereSpreizung_k, spreizungHaus_k, bedarfKw, nutzungsfaktor, dorfwert, groesse, heizzentrale, istAktiv, istKunde, stationReicht, pufferStationReicht, randFelder, trassenUebergang,
+  alleSchluessel, belegtId, belegungskarte, berechneNetz, leitungsNachbarn, mittlereSpreizung_k, spreizungHaus_k, bedarfKw, nutzungsfaktor, dorfwert, groesse, heizzentrale, istAktiv, istKunde, stationReicht, pufferStationReicht, randFelder, trassenUebergang,
 } from './netz';
 import { feldVon, KARTE_OBEN_Y } from './feld';
 import { istBahn, nordSperre, nordviertelAnlegen, querungGebaut } from './nordviertel';
@@ -14,6 +14,7 @@ import type { Feld, Schritt, TutorialLeitungsLage, TutorialWerte } from './tutor
 import { ERSTE_HAEUSER, TUTORIAL_HAUPTLEITUNG, ursprungskarte } from './start';
 import { tutorialLeitungsLage } from './tutorial-netz';
 import { rohrVorschau, type RohrVorschau } from './rohrvorschau';
+import { GRUNDPREIS_EUR, bauVorschlag, type BauVorschlag } from './bauvorschlag';
 import { ENGPASS_ERSATZ, engstelleText, mehrereStellenText, engstellenFinden, type Engstelle } from './engstelle';
 
 const N = KONSTANTEN.feldanzahl;
@@ -79,6 +80,7 @@ export class Spiel {
   private warnliste: string[] = [];
   /** NR18-W: zuletzt gerechnetes Probe-Netz zum Abgleich der wartenden Häuser und der Schlüssel, für den es gilt. */
   private probeSpeicher: { netz: Netz; zu: Netz; schluessel: string } | null = null;
+  private vorschlagSpeicher: { netz: Netz; schluessel: string; wert: (BauVorschlag & { frei_ab_stufe: Map<TypId, number> }) | null } | null = null;
   /** AE-NR13-2: zuletzt erreichte Häuser; Grundlage für haus_erreicht/haus_getrennt. */
   private erreicht: Set<number>;
   constructor(stand: Spielstand, private readonly uhr: () => number) {
@@ -502,13 +504,19 @@ export class Spiel {
     if (this.sperrtAusbaureserve(t, x, y, s, alt?.bestand)) return false;
     const belegung = belegungskarte(this.stand.objekte, alt);
     for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
-      if (belegtId(belegung, (y + dy) * N + x + dx)) return false;
-      // A46: Auf Straßen steht nichts (außer Leitungen, Laternen, Bänke); im Fluss nur Leitungen (per Spülbohrung)
-      const fx = x + dx, fy = y + dy;
-      if (nordSperre(this.stand, t, fx, fy) !== null) return false;
-      if (!istLeitung(t) && this.istFluss(fx, fy)) return false;
-      if (!istLeitung(t) && KATALOG[t].kategorie !== 'deko' && this.istStrasse(fx, fy)) return false;
+      if (!this.feldFrei(t, x + dx, y + dy, belegung)) return false;
     }
+    return true;
+  }
+
+  /** Platzier-Regeln für ein einzelnes Feld – gemeinsam für kannPlatzieren und die Kostenkarte des Bauvorschlags (AE-NR29-1).
+   *  Die Belegungskarte kommt fertig herein, weil die Kostenkarte das für jedes Kartenfeld fragt (AE-NR29-5). */
+  private feldFrei(t: TypId, fx: number, fy: number, belegung: Int32Array): boolean {
+    if (belegtId(belegung, fy * N + fx)) return false;
+    // A46: Auf Straßen steht nichts (außer Leitungen, Laternen, Bänke); im Fluss nur Leitungen (per Spülbohrung)
+    if (nordSperre(this.stand, t, fx, fy) !== null) return false;
+    if (!istLeitung(t) && this.istFluss(fx, fy)) return false;
+    if (!istLeitung(t) && KATALOG[t].kategorie !== 'deko' && this.istStrasse(fx, fy)) return false;
     return true;
   }
 
@@ -1081,7 +1089,12 @@ export class Spiel {
   gestattungsFelder(): number[] {
     if (!freigeschaltet(this.stand, 'gestattung')) return []; // A88/F1: vor der Freischaltung kostenlos
     const geklaert = new Set(this.stand.gestattungen ?? []);
-    return this.stand.objekte.filter((o) => o.geplant && !this.istStrasse(o.x, o.y) && !this.istFluss(o.x, o.y) && !istBahn(o.x, o.y) && !geklaert.has(o.y * N + o.x)).map((o) => o.y * N + o.x);
+    return this.stand.objekte.filter((o) => o.geplant && this.brauchtGestattung(o.x, o.y, geklaert)).map((o) => o.y * N + o.x);
+  }
+  /** A45: Ein Leitungsfeld abseits der Straße braucht eine Gestattung, außer im Fluss (Spülbohrung), auf den Gleisen (Querung)
+   *  oder wenn sie schon geklärt ist. Gemeinsam für die Abschnittskosten und die Kostenkarte des Bauvorschlags. */
+  private brauchtGestattung(x: number, y: number, geklaert: ReadonlySet<number>): boolean {
+    return !this.istStrasse(x, y) && !this.istFluss(x, y) && !istBahn(x, y) && !geklaert.has(y * N + x);
   }
   /** A46: Geplante Leitungsfelder im Fluss: dort ist eine Spülbohrung nötig. */
   bohrungsFelder(): number[] { return this.stand.objekte.filter((o) => o.geplant && this.istFluss(o.x, o.y)).map((o) => o.y * N + o.x); }
@@ -1290,6 +1303,54 @@ export class Spiel {
     const v = rohrVorschau(this.probeGespeichert(), this.stand.objekte, y * N + x);
     if (!v) return null;
     return { ...v, frei_ab_stufe: v.noetig === null || freigeschaltet(this.stand, v.noetig) ? null : abStufe(v.noetig) };
+  }
+  /** NR29: Vorschlag für die nächste Leitung ab (x|y) im Netz „wie nach dem Bau“; baut nichts (AE-NR29-2). `frei_ab_stufe`: Stufe
+   *  je vorgeschlagener Größe, die noch nicht frei ist. null im Tutorial, ohne offenen Abschnitt oder ohne verbundenen Start. */
+  bauVorschlag(x: number | null, y: number | null): (BauVorschlag & { frei_ab_stufe: Map<TypId, number> }) | null {
+    if (this.stand.tutorial || this.stand.abschnitt?.phase !== 'offen') return null;
+    const netz = this.probeGespeichert();
+    const start = this.vorschlagStart(netz, x, y);
+    if (start === null) return null;
+    // Leitungsgrenze wie in platzieren; 25er sind immer frei, und freie Größen teilen dieselbe Grenze (katalog.ts). Größen, die
+    // noch nicht frei sind, meldet frei_ab_stufe.
+    const freie_leitungsfelder = this.grenze('d25') - this.leitungsanzahl();
+    const schluessel = [start, ...(['spuelbohrung', 'gestattung', 'bahnquerung'] as const).map((m) => freigeschaltet(this.stand, m)), this.stand.gestattungen?.length ?? 0, freie_leitungsfelder].join('|');
+    const sp = this.vorschlagSpeicher;
+    if (sp && sp.netz === netz && sp.schluessel === schluessel) return sp.wert;
+    const v = bauVorschlag({ netz, objekte: this.stand.objekte, start, kosten: this.vorschlagKosten(start), bahn: (k) => istBahn(...feldVon(k)), freie_leitungsfelder });
+    const wert = v && { ...v, frei_ab_stufe: new Map(v.felder.filter((f) => !freigeschaltet(this.stand, f.typ)).map((f) => [f.typ, abStufe(f.typ)])) };
+    this.vorschlagSpeicher = { netz, schluessel, wert };
+    return wert;
+  }
+  /** Start: (x|y), wenn dort eine verbundene Leitung liegt; sonst die verbundene geplante Leitung mit der höchsten ID (nach „Zurück“). */
+  private vorschlagStart(netz: Netz, x: number | null, y: number | null): number | null {
+    if (x !== null && y !== null && x >= 0 && x < N && y >= KARTE_OBEN_Y && y < this.kartenHoehe && netz.tiefe.has(y * N + x)) return y * N + x;
+    let start: Objekt | null = null;
+    for (const o of this.stand.objekte) if (o.geplant && netz.tiefe.has(o.y * N + o.x) && (!start || o.id > start.id)) start = o;
+    return start && start.y * N + start.x;
+  }
+  /** Kostenkarte des Bauvorschlags: Belegung und Ausbaureserve einmal je Berechnung (AE-NR29-5), Regeln je Feld über feldFrei. */
+  private vorschlagKosten(start: number): Float64Array {
+    const belegung = belegungskarte(this.stand.objekte);
+    const reserve = this.hzAusbauReserve()?.platz;
+    const spuelbohrung = freigeschaltet(this.stand, 'spuelbohrung');
+    const geklaert = new Set(this.stand.gestattungen ?? []);
+    // Felder an der Heizzentrale (zweiter Abgang) und neben geplanten Leitungen außer dem Start würden einen Ring schließen.
+    const ring = new Set(randFelder(this.hz).map(([fx, fy]) => fy * N + fx));
+    for (const o of this.stand.objekte) {
+      if (!o.geplant || o.y * N + o.x === start) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (o.x + dx >= 0 && o.x + dx < N) ring.add((o.y + dy) * N + o.x + dx);
+    }
+    const kosten = new Float64Array(belegung.length).fill(Infinity);
+    alleSchluessel(belegung).forEach((k, i) => {
+      const [fx, fy] = feldVon(k);
+      if (fy >= this.kartenHoehe || ring.has(k) || !this.feldFrei('d25', fx, fy, belegung)) return;
+      const fluss = this.istFluss(fx, fy), bahn = istBahn(fx, fy);
+      if ((fluss && !spuelbohrung) || (reserve && ueberlapptAusbau(fx, fy, 1, reserve))) return;
+      // Gestattung zählt als Routing-Gewicht auch vor ihrer Freischaltung (Präzedenz ENTSCHEIDUNGEN 2026-11-05 A88 P2).
+      kosten[i] = GRUNDPREIS_EUR + (this.brauchtGestattung(fx, fy, geklaert) ? KONSTANTEN.gestattung_eur_je_feld : 0) + (fluss ? KONSTANTEN.bohrung_eur_je_feld : 0) + (bahn ? KONSTANTEN.querung_eur_je_feld : 0);
+    });
+    return kosten;
   }
   /** NR22 (AE-NR22-3): überlastete Stücke im gebauten Netz – Saum, Dreiecke, Blatt und Knopf lesen nur dieses Ergebnis.
    *  Eingezeichnete Leitungen fehlen im gebauten Netz und bekommen deshalb kein Stück. */
