@@ -906,3 +906,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:13 | ▶ | entwickler | Entwickler P4a Schalter und Meldung |
 | 2026-11-30 10:19 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Kontext voll), Ampel 🔴. Der Code ist fertig und grün, nur die Selbstprüfung fehlt noch  ([Bericht](docs/pruefberichte/20261130-101942-entwickler-a89bb6c7a4734607b.md)) |
 | 2026-11-30 10:19 | ▶ | entwickler | Entwickler P3: Selbstprüfung abschließen |
+| 2026-11-30 10:28 | ■ 🔴 | entwickler | Status: BLOCKIERT (Grund: Kontext voll). Ampel: 🔴. Gebaut ist alles. Was fehlt, sind die Selbstprüfung und der Blick auf die Bilder.  ([Bericht](docs/pruefberichte/20261130-102836-entwickler-af1374f0183bfe0ce.md)) |
+| 2026-11-30 10:28 | ▶ | entwickler | Entwickler P4a: Selbstprüfung abschließen |
