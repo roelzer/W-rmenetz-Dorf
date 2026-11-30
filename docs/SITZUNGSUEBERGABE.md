@@ -33,3 +33,13 @@ Arbeitsbranch claude/hopeful-cori-3pa92y (gepusht). Plan: docs/bauplaene/NR27-ba
 ## Update 5 (2026-11-23)
 - Fix-Runde fertig und gemergt (Render/Tokens, UI/Kern, Nachbesserung nach Re-Review). 2659 Tests grün. Schranke projektleiter nur wegen a88 (bekannt) NICHT OK.
 - Offen: siehe OFFENE_FRAGEN (NR27 vor Fachtext-Freigabe). Nächste Schritte: Abschlussbericht an Simon, dann NR25.
+
+## Update 6 (2026-11-30)
+- main = 08df009 (NR27 Bahnquerung, Härtung Geldbericht, Geburtstagsschild; Simon: „ja main“). Schranke projektleiter (Basis 79469fd) OK; Dev-Team 3.22.2; a88-Prüfsumme mit Simons Freigabe neu gesetzt. Arbeitsbranch claude/hopeful-cori-3pa92y.
+- Geldfehler („seit 3 Tagen kein Geld“): nicht reproduzierbar; gehärtet (Spielzeit-Vorsprung, Bildschutz, Kasse-voll-Hinweis, Update-Prüfung, Spielstand-Reparatur, naechste_id). Offen: Auskunft/Spielstand eines Betroffenen (OFFENE_FRAGEN).
+- Zug fährt schon (zugLage, Pause 90–150 s, 3 Felder/s); Simon informiert, „öfter“ wäre Tokenänderung zug_pause_s.
+- **Werbetafel Geburtstage** (Entwurf docs/entwuerfe/geburtstagstafel-entwurf.html, DESIGN §15, Feld (15|5), Kern src/core/geburtstage.ts, ersetzt src/ui/geburtstagsschild.ts): wartet auf Simons „Tafel bauen“ + Liste (Name, Datum, ggf. Alter). Datenschutz offen (Nur Simon). Feldsperre (15|5) im Kern nötig.
+- **Recherche Leitungsführung**: docs/recherche/leitungsfuehrung-real(.md|-gegenpruefung.md). Vorschläge: Verlust sichtbar, Belag/Baukosten, Vor-/Rücklauf-Paar (Simon: bei Enerpipe ein Doppelrohr, Spiel = Enerpipe, kein Stahl).
+- **NR29 (Muss)**: transparente Bauvorschlag-Leitung bis zum letzten Haus in nötigen/ausreichenden Größen (erweitert NR24 rohrvorschau.ts); **NR30 (Soll)**: Verluste je Rohrgröße. Recherche docs/recherche/verluste-enerpipe.md (Gegenprüfung steht aus; Formel verlust_kw_feld = u_w_je_mk[typ]·(vorlauf−spreizung/2−10)·feldlaenge/1000, Aufschlag 8760/1500 auf genutzt_kw; VORLAUF.ersparnis_je_k würde doppelt zählen; PLUS-Dämmung −11–16 %; Doppelrohr nur bis 90er, ab 110er zwei Einzelrohre). Offene Fragen an Simon: Verlust mindert Einnahmen oder Betrieb? nur neue Leitungen? Vorschlag immer an/schaltbar (NR25), nach Tutorial, Straße als Weg?
+- Offen Simon (alt): Fachtexte NR27 freigeben (BQ1–3), Spielwerte 45.000 €/Gleisfeld + 1 h, Ausprobieren. Aufräumen nach 26.11.: Geburtstagsschild entfernen (wird durch Tafel ersetzt).
+- Nächste Schritte: Gegenprüfung Verluste (frischer rechercheur) → Fachprüfer → Architekt-Plan NR29+NR30+NR25 → Tester-Vorarbeit → Entwickler → Review → Schranke → main nur auf Simons Wort.

@@ -1,11 +1,11 @@
 # Status
 
-**Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-11-23
+**Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-11-30
 
 
-**Jetzt:** NR27 Bahnquerung gebaut und geprüft (2659 Tests grün, Typprüfung/Build grün, Re-Review nachgebessert, Produktprüfung Gelb). Fachtexte/Erklärkarte warten auf Simons Freigabe.
-**Als Nächstes:** Simon: BQ1–BQ3 und Fachtext-Freigabe, Spielwerte (45.000 €/Gleisfeld, +1 h), a88-Prüfsumme. Danach NR25 (kW-Anzeige), später NR28 (Tal/Höhenübergabe).
-**Fortschritt:** NR27 ca. 97 % (offen: Karte W1, Freigabe)
+**Jetzt:** NR27 und Härtung auf main (08df009). Recherche Verluste je Enerpipe-Rohrgröße fertig (Gegenprüfung offen); NR29 (Bauvorschlag-Leitung) und NR30 (Verluste) im Lastenheft.
+**Als Nächstes:** Simon: „Tafel bauen“ + Geburtstagsliste; Antworten zu Verlust (Einnahmen/Betrieb, nur neue Leitungen) und Vorschlag-Leitung (schaltbar, nach Tutorial); Fachtexte NR27; Spielwerte. Danach Plan NR29/30/25.
+**Fortschritt:** NR27 ca. 98 %; NR29/NR30 geplant
 **App:** https://heatville.pages.dev
 
 Annahme NR24 (2026-11-12): Die Vorschau steht nicht im Tutorial (dort erklärt Simon die Größen) und zählt auch Häuser ohne Übergabestation mit, die an der Leitung liegen.
