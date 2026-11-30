@@ -4,7 +4,7 @@
 
 
 **Jetzt:** NR27 und Härtung auf main (08df009). Recherche Verluste je Enerpipe-Rohrgröße fertig (Gegenprüfung offen); NR29 (Bauvorschlag-Leitung) und NR30 (Verluste) im Lastenheft.
-**Als Nächstes:** Simon: „Tafel bauen“ + Geburtstagsliste; Antworten zu Verlust (Einnahmen/Betrieb, nur neue Leitungen) und Vorschlag-Leitung (schaltbar, nach Tutorial); Fachtexte NR27; Spielwerte. Danach Plan NR29/30/25.
+**Als Nächstes:** Simon: bestätigt Verlust über Betriebskosten; Fachtexte NR27; Spielwerte. Danach Plan NR29/30/25.
 **Fortschritt:** NR27 ca. 98 %; NR29/NR30 geplant
 **App:** https://heatville.pages.dev
 
