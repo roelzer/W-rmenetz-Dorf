@@ -1,6 +1,7 @@
 # DESIGN – Wärmenetz-Dorf
 
 Stand 2026-11-04 · Designer, Modus `entwurf` (Überarbeitung) und `vorgabe` · Werte: `design/tokens.json`, Fassung 2. Im Code stehen keine Farben, Maße oder Zeiten direkt.
+**Nachtrag 2026-11-30: Abschnitt 16 „NR25/NR29 Leistungsschilder, Bauvorschlag, Schalter-Gruppe, Kennzeile, Verlust-Zeile“** (Vorarbeit D1 zu Bauplan NR25-29-30 P4/P5). Werte: `karte.vorschlag`, `karte.leistung_schild`, `menue.mass_px.ansicht_*`/`kennzeile_*`. Fotos: `docs/entwuerfe/nr25-29/`.
 **Nachtrag 2026-11-05: Für alle Menüs und Bedienoberflächen (DOM) gilt ab jetzt Abschnitt 12 „Menü-Stil v2“.** Wo die Abschnitte 1, 4 und 9 für Menüs etwas anderes sagen (Haarlinien, kein Textumriss, eine Schrift), gilt Abschnitt 12. Die Kartengrafik (Abschnitt 3) bleibt unverändert.
 **Nachtrag 2026-11-06: Abschnitt 13 „Tutorial (NR13)“** – Ablauf, Texte, Spotlight und Zustände des Pflicht-Tutorials für neue Spiele.
 **Nachtrag 2026-11-26: Abschnitt 15 „Werbetafel Geburtstage“** – Geburtstage auf einer Tafel im Dorf (Feld 15|5) statt Bildschirm-Schild: Zustände heute/bald/neutral, Überlagerung beim Antippen, Texte, Werte-Vorschlag.
@@ -2038,3 +2039,67 @@ Kontraste siehe 15.2 (Text ≥ 6,7:1, Name 4,3:1 bei ≥ 24 px, Rahmen gegen Sch
 5. Video: Lauflicht in 500-ms-Schritten, Takt „keine“, wenn die Tafel aus dem Bild geschoben ist (Bildrate messen wie A90); mit weniger Bewegung kein Lauflicht, kein Puff, kein Wachsen.
 6. Winter: Schneekante sichtbar; Sommer/Herbst (Datum im Testbrowser umstellen): äußere Konturlinie da, Tafelkante hebt sich von der Wiese ab.
 7. Alter Spielstand mit Gebäude auf (15|5): keine Tafel, am Geburtstag Meldung H1.
+
+## 16. NR25/NR29 – Leistungsschilder, Bauvorschlag, Schalter-Gruppe, Kennzeile, Verlust-Zeile (Entwurf D1, 2026-11-30)
+Grundlage: Bauplan `docs/bauplaene/NR25-29-30.md` (P4/P5), Bestand Abschnitte 3, 12.18, 13.17, 14.5. Fotos (Mocks über dem echten Spiel, Playwright, Gerätefaktor 1, Zoom 3, Stufe 4): `docs/entwuerfe/nr25-29/d1-*.png`, Skript `mock.cjs` daneben (nur Testbrowser, kein Spielcode). Mock-Grenze: Das Overlay liegt über Gebäuden; im Spiel liegt der Vorschlag **unter** Gebäuden.
+
+### 16.1 Richtung
+Der Vorschlag ist eine **Pause** (Durchschlag zum Nachzeichnen), keine Leitung: hell, durchscheinend, ohne Kante. Gebaut = deckend mit dunkler Kante; geplant = 60 % mit blauer Strichelraute; Tutorial-Geist = breites Band mit dunkel-hellem Doppelrand **und Pfeilen**; Überlast-/Ersatzvorschau (NR22/NR24) = gestrichelte Raute in Zielfarbe; Bahn = Strichellinie. Der Vorschlag nutzt **keins** dieser Zeichen (keine Raute, kein Pfeil, keine dunkle Kante), nur Rohrfarbe + hellen Saum + Größenmarke.
+
+### 16.2 Bauvorschlag-Leitung (Canvas, `render/vorschlag.ts`, Werte `karte.vorschlag`)
+- **Band:** je Lauf gleicher Größe **ein** Pfad (sonst dunkle Stöße durch doppelte Deckkraft), Ecken und Enden rund. Unten Saum Weiß `saum_deckkraft` 0,7, Breite Band + 2 × `saum_px` 1,5; darauf Rohrfarbe `KATALOG[typ].farbe` mit `deckkraft` 0,45, Breite `max(breite_min_px 5, Rohrbreite + breite_zusatz_px 3)` (Rohrbreite = Formel aus szene.ts). Damit ist dicker = breiter wie bei echten Rohren.
+- **Größenwechsel:** in der Mitte zwischen zwei Feldern; der erste Lauf beginnt in der Mitte zwischen Startfeld und erstem Vorschlagsfeld.
+- **Größenmarke:** auf dem ersten Feld jedes Laufs eine Scheibe Ø `marke_px` 20, Grund `marke_grund`, Ring `marke_ring_px` 2,5 in Rohrfarbe, außen 1 px `marke_kontur`, Zahl „40“ Manrope 800 `marke_schrift_px` 11 in `kontur`. Zahl statt nur Farbe (Farbsehschwäche, Rot/Pink). Unter `marke_ab_kachel_px` 36 entfallen die Marken, das Band bleibt.
+- **Bahnfelder:** `zeichneStrichellinie` in Rohrfarbe mit `deckkraft` 0,45 statt Band, keine Marke auf Gleisen (Marke aufs nächste Nicht-Bahnfeld).
+- **Ebene:** über eingezeichneten Leitungen und Planrauten, unter dem gerade gezogenen Strich, unter Gebäuden, Blasen, Schildern.
+- **Bewegung:** erscheint und wechselt **ohne** Animation (`einblenden_ms` 0, wie jede Rohrvorschau 14.8). Weniger Bewegung: identisch (Standbild). *Kann später:* ein einmaliger heller Lauf vom Start zum Ende (600 ms) nach dem Loslassen – nur, wenn die Bildschleife das ohne neue Szene-Felder kann; bei Weniger Bewegung nie.
+- **Zustände:** kein Vorschlag (v null, Radierer, T-Stück, Schalter aus, Tutorial) = nichts gezeichnet · Zug läuft = alter Vorschlag bleibt stehen · Zuleitung zu dünn = Bild unverändert, Warnung nur in der Kennzeile (Bauplan) · gesperrte Größe = Bild unverändert, Warnung in der Kennzeile.
+- Fotos: `d1-844-b-zeichnen-vorschlag.png`, `d1-667-b-zeichnen-vorschlag.png` – 40/32/25 klar unterscheidbar, Marken lesbar.
+
+### 16.3 Leistungsschild je Trassenstück (Canvas, `render/leistung.ts`, Werte `karte.leistung_schild`)
+- **Form:** helles Schild wie das kW-Schild der Häuser (A66), Höhe 18, Radius 6, Rand 1 px, weicher Schatten. Links eine **Farbfahne** 4 px in der Rohrfarbe (statt des Punkts der Häuser) – so unterscheidet man Trasse und Haus auf einen Blick. Text Manrope 11: erste Zahl 700 `kontur`, „ / 40 kW“ 600 `text_gedaempft`. Format „12 / 40 kW“ (Bauplan, `zahl()`).
+- **Lage:** Mitte des Felds `mitte`, Text immer waagrecht (auch bei gedrehter Kamera). Ab `ab_kachel_px` 44 (wie kW-Schild); darunter keine Schilder.
+- **Überlappung (reine Bildlage, kein Spielwert):** Die Steuerung liefert die Schilder nach `last_kw` absteigend. render legt sie in dieser Reihenfolge; ein Schild, dessen Rechteck + `luecke_px` 4 ein schon gelegtes Trassenschild **oder eine Größenmarke des Vorschlags** berührt, entfällt. Kollidiert ein kW-Schild eines Hauses mit einem Trassenschild, entfällt das Haus-Schild (Foto A zeigt die Überlappung ohne diese Regel – Muss).
+- **Ebene:** über Gebäuden und Haus-kW-Schildern, unter Blasen, Warndreiecken, Schwebetexten.
+- **Tippen:** nicht eigens tippbar; Tippen trifft das Feld darunter (die Leitung) und öffnet das Leitungsblatt wie heute (Zahlen identisch, eine Quelle). Tippflächen ≥ 44 betreffen damit nur die Schalter.
+- **Überlast:** Schild unverändert („48 / 40 kW“ sagt es), das gelbe Warndreieck (13.17.3) bleibt das Zeichen.
+- **Schnittstelle – Bitte an Architekt (additiv):** `leistung_schilder` braucht zusätzlich `typ: TypId` für die Farbfahne. Ohne Bestätigung: Schild ohne Fahne (Rückfall), Rest gilt.
+- Fotos: `d1-844-a-normal-leistung-an.png`, `d1-*-c-zeichnen-beides.png` (Prüf-Schwerpunkt 5: Vorschlag bleibt lesbar).
+
+### 16.4 Schalter-Gruppe (DOM, `ui/hud.ts`, Werte `menue.mass_px.ansicht_*`)
+- **Ort:** Spalte unten links (wo heute der kW-Schalter steht), von unten: **kW** (unverändert an seinem Platz) · **Leistung je Trasse** · **Bauvorschlag** (nur bei offener Zeichenleiste). Quadrate `ansicht_schalter` 48, Lücke 8, Stil wie `.zoomknopf`. Spaltenhöhe 104 bzw. 160 px → passt unter die Auftragskarte (667×375: Oberkante 203).
+- **Ausnahme zu M3:** Die Gruppe bleibt sichtbar, solange die **Zeichenleiste** offen ist (heute versteckt `.blatt-offen .zoom` den kW-Schalter auch dort). Bei anderen Blättern bleibt sie verborgen. Im Tutorial ganz ausgeblendet (wie kW, 13.16 K3).
+- **Symbole** (symbole.ts-Linienstil, 26 px): Leistung = Rohrstück mit Schild und Farbfahne; Bauvorschlag = durchscheinender Weg mit Haus am Ende; kW bleibt Text „kW“.
+- **Zustände (für alle drei gleich, kW wird angeglichen):** *an* = Fläche `knopf.gewaehlt`, eingedrückt (wie gewählter Farbknopf), `aria-pressed="true"` · *aus* = Fläche `tafel`, Symbol mit Schrägstrich (`ansicht_streich` 2,5 px `kontur` auf 6 px `tafel`), **nicht** blass (blass = gesperrt) · *gesperrt* = Fläche `knopf.aus`, Symbol 50 %, Schloss 18 px oben rechts; Antippen → Hinweis nach 12.19 „Den Bauvorschlag gibt es nach dem Tutorial.“, Vorlesetext-Zusatz „gesperrt, nach dem Tutorial“.
+- **Vorlesetexte:** „Verbrauch der Häuser anzeigen“ (wie heute), „Leistung je Leitung anzeigen“, „Bauvorschlag anzeigen“.
+- **Rückmeldung beim Umschalten:** Meldung (12.17) „Leistung je Leitung: an/aus“, „Bauvorschlag an“ bzw. „Bauvorschlag aus – du zeichnest frei.“ Druck 70/140 ms wie 12.9.
+- **Standard:** Bauvorschlag an, Leistung aus (Bauplan). F3 (ein gemeinsamer Schalter) offen bei Simon; die Spalte funktioniert auch mit zwei Schaltern.
+- Fotos: `d1-844-g-gesperrt.png`, Zustände an/aus in A/B/C.
+
+### 16.5 Kennzeile des Vorschlags (DOM, Werte `menue.mass_px.kennzeile_*`)
+- **Ort:** nicht in der Zeichenleiste (sie ist ab Stufe 4 mit drei Reihen Farbknöpfen schon voll, s. 16.8). Kapsel **unten**, rechts neben der Schalter-Spalte: links 12 + 48 + 8 = 68, unten 12, Mindesthöhe 48, max. Breite `min(340, Leiste links − 12 − 68)`. Tafel-Look ohne Sockel (nicht tippbar, `pointer-events:none`): Grund `tafel`, 2 px `kontur`, Radius 12, Innenabstand 6/10, Manrope 600 12, Zeilenhöhe 16. Vorn das Vorschlag-Symbol 16 px.
+- **Zeile 1:** Text `zeile` aus `bauVorschlagText`. **Zeile 2 (nur bei Warnung):** Manrope 700, vorn bei „zu dünn“ das gelbe Warndreieck (wie 13.17.3, 14 px), bei „ab Stufe N“ das Schloss 14 px. Kein Rot (keine Strafe, nur Hinweis).
+- **Gemessen (Mock, echte Schrift):** längste Fälle „Vorschlag: 30 Häuser bis zum Strangende“ + „Die Leitung zur Heizzentrale ist dafür zu dünn.“ → 311 × 50 px, **2 Zeilen** bei 844×390 **und** 667×375. Bedingung erfüllt (≤ 2 Zeilen).
+- **Zustände:** leer (`zeile` = '') oder Schalter aus oder Radierer/T-Stück → Kapsel weg · Zug läuft → alter Text bleibt · Meldung sichtbar → siehe 16.6.
+- Fotos: `d1-*-d-warnung-duenn.png`, `d1-844-e-warnung-stufe.png`.
+
+### 16.6 Meldung (Toast) und Gruppe – Überlagerung
+Foto `d1-667-h-meldung.png`: Bei offener Zeichenleiste läge die Meldung (heute mittig in der freien Fläche, 667: x 15…435) über kW-Schalter und Kennzeile – unsauber. **Vorgabe:** (1) Mit offener Zeichenleiste beginnt die freie Fläche der Meldung rechts der Schalter-Spalte bei x = 72 (`toast.ts` Z. 24–29: `frei` links um 72 kürzen, Mitte entsprechend). (2) Solange eine Meldung steht, blendet die Kennzeile aus (Deckkraft 0, 140 ms; Weniger Bewegung: sofort), z. B. `body:has(#toast .toast) .kennzeile`. **Folge:** Die Browser-Abnahme `tests/browser/a92-b2b.browser.cjs` (Meldung Mitte = frei/2) braucht eine Tester-Anpassung, `src/ui/toast.ts` gehört dann in die Dateiliste von P4 – Bitte an den Projektleiter.
+
+### 16.7 Platz für „Verlust in %“ (P5, `ui/kontext.ts`)
+- **Haus-, Leitungs-, HZ-Blatt:** je **eine Zeile nach 12.7** (44 px, Etikett links gedämpft, Wert rechts 15/800, gleich breite Ziffern): Haus „Verlust (vereinfacht)“ direkt unter „Anschlussleistung“; Leitung „Verlust (vereinfacht)“ direkt unter „Last x / y kW“; HZ „Netzverlust (vereinfacht)“ unter der Wärme-Zeile. Wert „3 %“ bzw. „unter 1 %“. Längste Zeile 25 + 9 Zeichen ≈ 240 px – passt in das Blatt bei 667 (≈ 280 px innen).
+- **Hinweis** (`HINWEIS_VEREINFACHT`, ≤ 120 Zeichen): Info-Knopf (i) nach 13.13 B rechts neben dem Etikett (Tippfläche 44); Antippen klappt den Hinweis unter der Zeile auf (Manrope 500 13, ≤ 3 Zeilen bei 667), erneutes Tippen schließt. Keine Zeile bei 0 % oder ohne Freigabe (Bauplan).
+- *Nicht fotografiert* (P3/P5 noch nicht gebaut, Blattzeile per Mock offen) – Treue-Foto nach P5.
+
+### 16.8 Nebenbefund (bestehend)
+Ab Stufe 4 (drei Reihen Farbknöpfe) ist „T-Stück mit Vorsehung“ in der Zeichenleiste bei 844×390 und 667×375 halb abgeschnitten (Foto `d1-*-b-*.png`, rechts). Widerspricht 12.18 („kein Knopf angeschnitten“). Nicht Teil von P4; eigener Auftrag.
+
+### 16.9 Übergabe an P4 (Bau)
+| Teil | Datei | Zustände, die gebaut werden müssen |
+|---|---|---|
+| Vorschlag | `render/vorschlag.ts` | Läufe, Saum, Marken (ab 36 px), Bahn gestrichelt, nichts bei null/Radierer/T-Stück/aus/Tutorial |
+| Schilder | `render/leistung.ts` | ab 44 px, Reihenfolge nach Last, Kollision (Schild, Marke, Haus-kW-Schild), Fahne (wenn `typ` kommt) |
+| Schalter | `ui/hud.ts`, `stil.css`, `symbole.ts` | an/aus/gesperrt, sichtbar bei Zeichenleiste, versteckt im Tutorial, Vorschlag-Schalter nur bei Zeichenleiste, Meldung beim Umschalten |
+| Kennzeile | `ui/hud.ts`, `stil.css` | leer/normal/zu dünn/ab Stufe, ausblenden bei Meldung |
+| Meldung | `ui/toast.ts` (Bitte: in Dateiliste) | freie Fläche ab x 72 bei Zeichenleiste |
+Prüfung (Designer, `treue`): Fotos 844×390 und 667×375 je Zustand oben, einmal mit `reducedMotion`, plus Zoom 2,2 und gedrehte Kamera.
