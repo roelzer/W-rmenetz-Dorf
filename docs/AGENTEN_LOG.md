@@ -896,3 +896,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 09:45 | ■ 🟢 | entwickler | **Status: FERTIG 🟢**  ([Bericht](docs/pruefberichte/20261130-094541-entwickler-a720c2e4452cb5996.md)) |
 | 2026-11-30 09:45 | ▶ | reviewer | Reviewer Nachprüfung P2 |
 | 2026-11-30 09:48 | ■ 🟢 | reviewer | 🟢 Nachprüfung P2-Fix (Worktree agent-a720c2e4452cb5996, Branch p2-fix, Diff 588b181..0d7cc15): freigegeben  ([Bericht](docs/pruefberichte/20261130-094820-reviewer-af156f1d8162e52db.md)) |
+| 2026-11-30 09:49 | ▶ | tester | Tester-Vorarbeit P3/P4 |
+| 2026-11-30 09:49 | ▶ | fachpruefer | Fachprüfer Wortlaut Texte NR25/29/30 |
