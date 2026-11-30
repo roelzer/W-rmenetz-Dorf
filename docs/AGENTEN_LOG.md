@@ -892,3 +892,6 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 09:21 | ▶ | reviewer | Reviewer Paket P2 |
 | 2026-11-30 09:32 | ■ 🔴 | reviewer | 🔴 Ampel ROT: Nachbesserung nötig, ein Befund „Wichtig“, der Aufwand ist klein  ([Bericht](docs/pruefberichte/20261130-093241-reviewer-a2cf4cbeeee301587.md)) |
 | 2026-11-30 09:32 | ▶ | entwickler | Entwickler P2 Fix-Runde |
+| 2026-11-30 09:45 | ⚠ | entwickler | Fertigmeldung ohne Beleg zurückgewiesen |
+| 2026-11-30 09:45 | ■ 🟢 | entwickler | **Status: FERTIG 🟢**  ([Bericht](docs/pruefberichte/20261130-094541-entwickler-a720c2e4452cb5996.md)) |
+| 2026-11-30 09:45 | ▶ | reviewer | Reviewer Nachprüfung P2 |
