@@ -885,3 +885,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:48 | ■ 🟡 | designer | 🟡 D1 ist fertig und committet (04f618b), mit drei offenen Bitten an dich. Ohne sie ist P4 nur mit Einschränkungen baubar.  ([Bericht](docs/pruefberichte/20261130-084804-designer-ac7a504ac5aca20a5.md)) |
 | 2026-11-30 08:54 | ■ 🟢 | entwickler | 🟢 **Status: FERTIG**  ([Bericht](docs/pruefberichte/20261130-085449-entwickler-abfe673ad2dacf531.md)) |
 | 2026-11-30 08:54 | ▶ | reviewer | Reviewer Paket P1 |
+| 2026-11-30 08:59 | ■ 🟢 | reviewer | 🟢 **Freigegeben: P1 (NR25 Kern, Leistung je Leitung und Trassenstück)**  ([Bericht](docs/pruefberichte/20261130-085915-reviewer-ab1eb9079a9545998.md)) |
