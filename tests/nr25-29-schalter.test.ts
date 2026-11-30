@@ -267,6 +267,17 @@ describe('P4a Stil: Gruppe neben der Zeichenleiste, Tippflächen, Kennzeile weic
     expect(css).toContain('body:not(:has(.blatt.zeichenleiste)) .vorschlag-kennzeile{display:none}');
     expect(css).toContain('#hud>.vorschlag-kennzeile{pointer-events:none}');
   });
+
+  it('test_p4a_kennzeile_zwei_zeilen: Breite = Platz links der Zeichenleiste, ohne Deckel 340 – längste Warnung bleibt 2 Zeilen', () => {
+    // Gemessen (Chromium, Manrope 700 12 px): „Die Leitung zur Heizzentrale ist zu dünn – erst ersetzen.“ = 321 px.
+    // Kapsel dafür: 321 + 6 Lücke + 14 Schloss/Dreieck + 2 × 10 innen + 2 × 2 Rand = 365 px. Mit dem Deckel 340 bräche die
+    // Warnung in 3 Zeilen (gemessen 340 × 66). Platz bei 667: 667 − 216 Leiste − 12 − 12 − 48 − 8 = 371 ≥ 365.
+    const m = tokens.menue.mass_px;
+    expect(667 - m.zeichenleiste_breite - 12 - 12 - m.ansicht_schalter - m.kennzeile_abstand).toBe(371);
+    const regel = css.match(/\.vorschlag-kennzeile\{[^}]*\}/)![0];
+    expect(regel).toContain('max-width:calc(100% - var(--menue-mass-px-zeichenleiste-breite) - var(--groesse-px-rand-bildschirm) - var(--groesse-px-rand-bildschirm) - var(--menue-mass-px-ansicht-schalter) - var(--menue-mass-px-kennzeile-abstand));');
+    expect(regel).not.toContain('kennzeile-max');
+  });
 });
 
 describe('P4a Steuerung: Schalter speichern die Geräte-Einstellung', () => {
