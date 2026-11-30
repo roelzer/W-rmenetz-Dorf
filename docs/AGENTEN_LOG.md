@@ -913,3 +913,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:40 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN.** Paket P4a ist fertig. Das Bedenken betrifft die Breite der Kennzeile: Ich weiche dafür bewusst von einem Wert im Gestaltu ([Bericht](docs/pruefberichte/20261130-104030-entwickler-a2e6afe1c2732b109.md)) |
 | 2026-11-30 10:40 | ▶ | reviewer | Reviewer Paket P4a |
 | 2026-11-30 10:41 | ■  | reviewer | Ampel: GRÜN, freigegeben. Paket P3 (NR30, Wärmeverlust der Leitungen im Spielkern) kann gemergt werden.  ([Bericht](docs/pruefberichte/20261130-104110-reviewer-a901bc536d194687f.md)) |
+| 2026-11-30 10:49 | ■ 🟡 | reviewer | 🟡 **Teilpaket P4a (Schalter-Gruppe, Kennzeile, Meldefläche): freigegeben mit kleinen Punkten.** Ich habe keinen kritischen und keinen wichtigen Befund gefun ([Bericht](docs/pruefberichte/20261130-104913-reviewer-a929a864c86494c7d.md)) |
