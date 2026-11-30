@@ -6,6 +6,7 @@ import { WANDSTATION_TUTORIAL, type Spiel } from '../core/spiel';
 import { KEIN_FELD, feldVon } from '../core/feld';
 import type { Objekt } from '../core/typen';
 import type { Engstelle } from '../core/engstelle';
+import { leitungsLeistung, moeglichKw } from '../core/trassen';
 import { balken, chip, knopf, kasten, sperrChip, sperrHinweis, stepper, symbol, zeile, type Sperre } from './bausteine';
 import { ANSCHLUSS_GEPLANT, OHNE_ABSCHNITT_HINWEIS_HAUS, OHNE_STATION, RAND, ZIELE_OFFEN, abschnittSperre, abschnittSperreKurz, baugebietSperre, ersteSperre, geldSperre, helferSperre, stufenHinweis, stufenSperre, vertragSperre } from './sperrtexte';
 import { blattOeffnen, type Blatt } from './blatt';
@@ -484,8 +485,9 @@ export class Kontext {
   }
 
   private leitung(c: HTMLElement, o: Objekt): void {
-    const sp = this.ui.spiel, n = sp.netz, D = KATALOG[o.typ], key = o.y * KONSTANTEN.feldanzahl + o.x;
-    const last = n.last_kw.get(key) ?? 0, kap = Math.round((D.kapazitaet_kw ?? 0) * n.spreizung_faktor);
+    const sp = this.ui.spiel, n = sp.netz, key = o.y * KONSTANTEN.feldanzahl + o.x;
+    // AE-NR25-1: Zahlen aus dem Kern wie das Kartenschild; geplante und unverbundene Leitungen zeigen „0 / möglich kW“.
+    const last = leitungsLeistung(n, key)?.last_kw ?? 0, kap = moeglichKw(n, o.typ);
     // Hauptleitung bis zum letzten Abzweig, danach Hausanschluss: Ab dem Abknick zum einzelnen Haus darf das Rohr kleiner sein.
     const kinder = new Map<number, number[]>();
     for (const [k, p] of n.eltern) if (p !== KEIN_FELD) kinder.set(p, [...(kinder.get(p) ?? []), k]);
