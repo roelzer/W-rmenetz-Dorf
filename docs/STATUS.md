@@ -3,9 +3,9 @@
 **Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-11-30
 
 
-**Jetzt:** NR27 und Härtung auf main (08df009). Recherche Verluste je Enerpipe-Rohrgröße fertig (Gegenprüfung offen); NR29 (Bauvorschlag-Leitung) und NR30 (Verluste) im Lastenheft.
-**Als Nächstes:** Simon: bestätigt Verlust über Betriebskosten; Fachtexte NR27; Spielwerte. Danach Plan NR29/30/25.
-**Fortschritt:** NR27 ca. 98 %; NR29/NR30 geplant
+**Jetzt:** NR25/NR29/NR30 im Bau (Branch claude/hopeful-cori-3pa92y): P1 (Leistung/Trassenstücke) und P2 (Bauvorschlag-Kern) gemerged; P3 (Verlust im Kern, hinter Schalter) und P4a (Schalter-Gruppe, Meldefläche) laufen; danach P4b (Canvas: Vorschlag, Schilder), P5 (Verlust-Anzeige), Treue-Prüfung Designer, Produktprüfer.
+**Als Nächstes:** Simon: Dämmklasse NR30-F1, Frage S1 (Zuleitung zu dünn), Wissenssatz S3, Fachtexte NR27, Spielwerte, Handy-Messung NR29. Offen: Browser-Abnahme schon vorher rot (14 Punkte), T-Stück abgeschnitten ab Stufe 4. Geburtstagstafel zurückgestellt.
+**Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 45 % (P1, P2 fertig)
 **App:** https://heatville.pages.dev
 
 Annahme NR24 (2026-11-12): Die Vorschau steht nicht im Tutorial (dort erklärt Simon die Größen) und zählt auch Häuser ohne Übergabestation mit, die an der Leitung liegen.

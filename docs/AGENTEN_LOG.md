@@ -902,3 +902,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:05 | ■ 🟡 | tester | 🟡 Gelb: Beide Vorarbeiten sind fertig, committet und registriert. Gelb, weil die Browser-Abnahme schon vor meiner Änderung rot war. 14 Prüfpunkte schlagen  ([Bericht](docs/pruefberichte/20261130-100558-tester-ae6bcba1a4e6b51a8.md)) |
 | 2026-11-30 10:06 | ▶ | entwickler | Entwickler P3 Verlust-Kern |
 | 2026-11-30 10:06 | ▶ | entwickler | Entwickler P4 Darstellung |
+| 2026-11-30 10:13 | ■ 🔴 | entwickler | 🔴 Status: BLOCKIERT (Kontext voll). P4 ist nur zu einem kleinen Teil gebaut.  ([Bericht](docs/pruefberichte/20261130-101329-entwickler-ab8011194ca7f4feb.md)) |
+| 2026-11-30 10:13 | ▶ | entwickler | Entwickler P4a Schalter und Meldung |
