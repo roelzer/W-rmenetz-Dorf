@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * NR25 (Leistungsanzeige), NR29 (Bauvorschlag-Leitung), NR30 (Verluste je Rohrgröße) – Architekturregeln
- * (docs/ARCHITEKTUR.md AE-NR25-1, AE-NR29-1 … AE-NR29-4, AE-NR30-1 … AE-NR30-4; Bauplan docs/bauplaene/NR25-29-30.md).
+ * (docs/ARCHITEKTUR.md AE-NR25-1, AE-NR29-1 … AE-NR29-4, AE-NR30-1 … AE-NR30-5; Bauplan docs/bauplaene/NR25-29-30.md).
  * Liest nur Dateien, führt keinen Spielcode aus. Regeln für neue Dateien greifen, sobald die Datei existiert.
  * Jede Meldung nennt die AE-Nummer, was verboten ist und den erlaubten Weg.
  */
@@ -15,7 +15,8 @@ function dateien(dir: string): string[] {
     return statSync(p).isDirectory() ? dateien(p) : p.endsWith('.ts') ? [p] : [];
   });
 }
-const ohneKommentare = (t: string): string => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+// Blockkommentare durch ihre Zeilenumbrüche ersetzen, damit Zeilennummern in Meldungen zur echten Datei passen.
+const ohneKommentare = (t: string): string => t.replace(/\/\*[\s\S]*?\*\//g, (k) => k.replace(/[^\n]/g, '')).replace(/(^|[^:])\/\/.*$/gm, '$1');
 const lies = (f: string): string => ohneKommentare(readFileSync(f, 'utf8'));
 const pfad = (f: string): string => f.replace(/\\/g, '/');
 const alle = dateien('src').map(pfad);
@@ -133,5 +134,25 @@ describe('NR30: Regeln ab src/core/verlust.ts', { timeout: 30000 }, () => {
     }
     expect(verstoesse, `AE-NR30-2 verletzt an ${verstoesse.join(', ')}: Leitung wird fertig, ohne über mit_verlust zu entscheiden. `
       + 'Erlaubter Weg: in derselben Schleife `if (VERLUST_FREIGEGEBEN) o.mit_verlust = true;` (nur neu gebaute Leitungen, Altleitungen bleiben ohne).').toEqual([]);
+  });
+  it('AE-NR30-5: Kundenverteilung prüft gegen fuer_kunden_kw (Quelle trägt Absatz + Verlust in echten kW)', () => {
+    const zeilen = lies('src/core/netz.ts').split('\n');
+    const pruefung = zeilen.filter((z) => /genutzt_kw\s*\+\s*\w+\s*<=/.test(z));
+    expect(pruefung.length, 'AE-NR30-5: in src/core/netz.ts keine Warm-Prüfung „genutzt_kw + n <= …“ gefunden – Regel kann nicht greifen.').toBeGreaterThan(0);
+    const ohne = pruefung.filter((z) => !/\bfuer_kunden_kw\b/.test(z));
+    expect(ohne, `AE-NR30-5 verletzt (src/core/netz.ts): die Kundenverteilung prüft gegen ${ohne.map((z) => z.trim()).join(' | ')}. `
+      + 'Erlaubter Weg: eigene Zeile `const fuer_kunden_kw = Math.max(0, verfuegbar_kw - verlust_kw)` und `genutzt_kw + n <= fuer_kunden_kw`.').toEqual([]);
+  });
+  it('AE-NR30-5: Leistung in echten kW – fuer_kunden_kw nie mit Jahresfaktor (8760/1500) oder Verlustzuschlag', () => {
+    const treffer = lies('src/core/netz.ts').split('\n')
+      .filter((z) => /\bfuer_kunden_kw\b/.test(z) && /VERLUST_ZEITSKALA|8760|verlust_zuschlag|VOLLLASTSTUNDEN/.test(z));
+    expect(treffer, `AE-NR30-5 verletzt (src/core/netz.ts): ${treffer.map((z) => z.trim()).join(' | ')} – Leistung und Energie vermischt. `
+      + 'Erlaubter Weg: fuer_kunden_kw = verfuegbar_kw − verlust_kw (echte kW); der Faktor 8760/1500 gilt nur für die Kosten (verlust_zuschlag_kw).').toEqual([]);
+  });
+  it('AE-NR30-5: freie Leistung (verfügbar − genutzt) nur über freieLeistung_kw (zieht den Verlust ab)', () => {
+    const verstoesse = alle.filter((f) => f !== 'src/core/verlust-anzeige.ts')
+      .filter((f) => /verfuegbar_kw\s*-\s*[\w.]*genutzt_kw/.test(lies(f)));
+    expect(verstoesse, `AE-NR30-5 verletzt: ${verstoesse.join(', ')} rechnet „verfuegbar_kw − genutzt_kw“ selbst und vergisst den Rohrverlust. `
+      + 'Erlaubter Weg: freieLeistung_kw(netz) aus src/core/verlust-anzeige.ts.').toEqual([]);
   });
 });
