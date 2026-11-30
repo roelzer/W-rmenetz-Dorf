@@ -32,40 +32,40 @@ export interface VerlustAnteile { netz_pct: number; haus_pct: Map<number, number
 export function verlustAnteile(netz: Netz, objekte: readonly Objekt[]): VerlustAnteile {
   const feld_kw = netz.verlust_kw_feld ?? new Map<number, number>();
   const verlust_kwh = (k: number): number => (feld_kw.get(k) ?? 0) * JAHRESSTUNDEN_H;
-  const abgabe = new Map<number, number>();
+  const abgabe_kwh_a = new Map<number, number>();
   for (const o of objekte) {
-    if (netz.warm.has(o.id)) abgabe.set(o.id, (KATALOG[o.typ].verbrauch_kwh_a ?? 0) * nutzungsfaktor(o));
+    if (netz.warm.has(o.id)) abgabe_kwh_a.set(o.id, (KATALOG[o.typ].verbrauch_kwh_a ?? 0) * nutzungsfaktor(o));
   }
   // Abgabe aller warmen Kunden hinter jedem Feld: eigene Anschlüsse, dann rückwärts über die Reihenfolge zum Elternfeld
-  const dahinter = new Map<number, number>();
-  for (const k of netz.reihenfolge) dahinter.set(k, 0);
-  for (const [id, a] of abgabe) {
+  const dahinter_kwh_a = new Map<number, number>();
+  for (const k of netz.reihenfolge) dahinter_kwh_a.set(k, 0);
+  for (const [id, a] of abgabe_kwh_a) {
     const f = (netz.anschluss.get(id) as { feld: number }).feld;
-    if (f !== KEIN_FELD) dahinter.set(f, (dahinter.get(f) as number) + a);
+    if (f !== KEIN_FELD) dahinter_kwh_a.set(f, (dahinter_kwh_a.get(f) as number) + a);
   }
   for (let i = netz.reihenfolge.length - 1; i >= 0; i--) {
     const k = netz.reihenfolge[i], p = netz.eltern.get(k) as number;
-    if (p !== KEIN_FELD) dahinter.set(p, (dahinter.get(p) as number) + (dahinter.get(k) as number));
+    if (p !== KEIN_FELD) dahinter_kwh_a.set(p, (dahinter_kwh_a.get(p) as number) + (dahinter_kwh_a.get(k) as number));
   }
   // Verlust je kWh Abgabe auf dem Weg von der Heizzentrale bis zum Feld (vorwärts, Eltern vor Kindern)
   const je_kwh = new Map<number, number>();
   for (const k of netz.reihenfolge) {
-    const p = netz.eltern.get(k) as number, d = dahinter.get(k) as number;
+    const p = netz.eltern.get(k) as number, d = dahinter_kwh_a.get(k) as number;
     je_kwh.set(k, (p === KEIN_FELD ? 0 : (je_kwh.get(p) as number)) + (d > 0 ? verlust_kwh(k) / d : 0));
   }
   const haus_pct = new Map<number, number>();
-  for (const [id, a] of abgabe) {
+  for (const [id, a] of abgabe_kwh_a) {
     const f = (netz.anschluss.get(id) as { feld: number }).feld;
     haus_pct.set(id, verlustProzent(f === KEIN_FELD ? 0 : (je_kwh.get(f) as number) * a, a));
   }
-  let summe_verlust = 0, summe_abgabe = 0;
-  for (const k of feld_kw.keys()) summe_verlust += verlust_kwh(k);
-  for (const a of abgabe.values()) summe_abgabe += a;
+  let summe_verlust_kwh_a = 0, summe_abgabe_kwh_a = 0;
+  for (const k of feld_kw.keys()) summe_verlust_kwh_a += verlust_kwh(k);
+  for (const a of abgabe_kwh_a.values()) summe_abgabe_kwh_a += a;
   return {
-    netz_pct: verlustProzent(summe_verlust, summe_abgabe),
+    netz_pct: verlustProzent(summe_verlust_kwh_a, summe_abgabe_kwh_a),
     haus_pct,
     stueck_pct(felder: readonly number[]): number {
-      const d = felder.length ? dahinter.get(felder[0]) ?? 0 : 0;
+      const d = felder.length ? dahinter_kwh_a.get(felder[0]) ?? 0 : 0;
       if (d === 0) return 0;
       return verlustProzent(felder.reduce((s, k) => s + verlust_kwh(k), 0), d);
     },

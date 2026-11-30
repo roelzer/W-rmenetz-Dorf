@@ -224,6 +224,52 @@ describe('NR30 Verlust im Netz (netz.ts)', () => {
     expect(ohne.betriebskosten_eur_min).toBeCloseTo(1, 10);
     expect(mit.betriebskosten_eur_min - ohne.betriebskosten_eur_min).toBeCloseTo(0.6796592, 6);
   });
+
+  it('test_nr30_abwaerme_von_kunden_belegt: Zuschlag nimmt nur die Abwärme, die die Kunden übrig lassen', () => {
+    // Sechs Häuser = 60 kW nehmen die ganze Abwärme (60 kW). Der Zuschlag 6,796592 kW geht deshalb ganz an den Kessel:
+    // 6,796592 × 0,4 € = 2,7186368 € (nicht × 0,1 € Abwärme).
+    const saege = neu('gewerbe', 14, 8, { zustand: 'vertrag' });
+    const haeuser = [...Array.from({ length: 5 }, (_, i) => neu('efh', 12 + i, 11)), neu('efh', 22, 10)];
+    const objekte = dorf(...strang('d63', 10), saege, ...haeuser);
+    const mit = berechneNetz(objekte, [quelle('kessel')], 2, 75, undefined, { verlust: true });
+    const ohne = berechneNetz(objekte, [quelle('kessel')], 2, 75, undefined, { verlust: false });
+    expect(mit.warm.size).toBe(6);
+    expect(ohne.betriebskosten_eur_min).toBeCloseTo(6, 10);
+    expect(mit.betriebskosten_eur_min - ohne.betriebskosten_eur_min).toBeCloseTo(2.7186368, 6);
+  });
+
+  it('test_nr30_aussenrest_vor_innenquelle: freie Außenleistung trägt den Zuschlag, nur der Rest kostet', () => {
+    // Solarthermie 25 kW, Kessel 60 kW. Ein Haus (10 kW): 15 kW frei ≥ Zuschlag 6,796592 kW → 0 €.
+    // Zwei Häuser (20 kW): 5 kW frei → Kessel trägt 1,796592 kW × 0,4 € = 0,7186368 €.
+    const solar = neu('solar', 14, 8);
+    const lauf = (haeuser: Objekt[], verlust: boolean) =>
+      berechneNetz(dorf(...strang('d63', 10), solar, ...haeuser), [quelle('kessel')], 2, 75, undefined, { verlust });
+    const eins = [neu('efh', 22, 10)], zwei = [neu('efh', 22, 10), neu('efh', 12, 9)];
+    expect(lauf(eins, false).betriebskosten_eur_min).toBe(0);
+    expect(lauf(eins, true).betriebskosten_eur_min).toBe(0);
+    expect(lauf(zwei, false).betriebskosten_eur_min).toBe(0);
+    expect(lauf(zwei, true).warm.size).toBe(2);
+    expect(lauf(zwei, true).betriebskosten_eur_min).toBeCloseTo(0.7186368, 6);
+  });
+
+  it('test_nr30_kundenteil_bitgleich_summenfolge: Kundenkosten in der alten Reihenfolge Abwärme → Quellen nach Preis', () => {
+    // Bitgleichheit der Altstände hängt daran, dass der Kundenteil wie vor NR30 summiert wird (Bauplan P3).
+    // Abwärme 60 kW × 0,1 €, Pelletkessel Stufe 3 90 kW × 0,55 €, Power-to-Heat 15,5 kW × 0,9 € (ohne PV-Strom Faktor 1).
+    // Kunden: 8 Reihenhäuser (128 kW) + 3 Einfamilienhäuser (30 kW) + 1 Einfamilienhaus mit Pufferspeicher (15.000 ÷ 2.000 = 7,5 kW) = 165,5 kW.
+    const saege = neu('gewerbe', 14, 8, { zustand: 'vertrag' });
+    const rh = [12, 13, 16, 17, 18, 19, 20, 21].map((x) => neu('rh', x, 9));
+    const efh = [neu('efh', 12, 11), neu('efh', 13, 11), neu('efh', 14, 11), neu('efh', 15, 11, { hauspuffer: true })];
+    const objekte = dorf(...strang('d90', 10, {}), saege, ...rh, ...efh);
+    const alteFolge = 60 * 0.1 + 90 * 0.55 + 15.5 * 0.9;
+    // Die Zahlen sind so gewählt, dass eine andere Summenfolge ein anderes Gleitkomma-Ergebnis gibt.
+    expect(15.5 * 0.9 + 90 * 0.55 + 60 * 0.1).not.toBe(alteFolge);
+    for (const verlust of [true, false]) {
+      const n = berechneNetz(objekte, [quelle('pellet', 3), quelle('ptk')], 2, 75, undefined, { verlust });
+      expect(n.genutzt_kw).toBe(165.5);
+      expect(n.verlust_kw).toBe(0);
+      expect(n.betriebskosten_eur_min).toBe(alteFolge);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -269,6 +315,19 @@ describe('NR30 Anzeige-Rechnung (verlust-anzeige.ts)', () => {
     expect(v.stueck_pct([14, 15, 16, 17, 18, 19, 20, 21].map(f))).toBeCloseTo(pct(8 * FELD_KWH, 15000), 6);
     expect(v.stueck_pct([f(12), f(13)])).toBeCloseTo(pct(2 * FELD_KWH, 30000), 6);
     expect(v.haus_pct.get(b.id)).toBeCloseTo(37.9535, 3);
+  });
+
+  it('test_nr30_quelle_reicht_genau_auf_der_grenze: Bedarf + Verlust = verfügbar + 0,01 reicht noch', () => {
+    // 0 + 0,01 und 0 + 0,01 sind in Gleitkomma exakt gleich
+    expect(quelleReicht({ verfuegbar_kw: 0, bedarf_kw: 0, verlust_kw: 0.01 } as Netz)).toBe(true);
+  });
+
+  it('test_nr30_stueck_abgabe_hinter_dem_ersten_feld: Haus mitten im Stück zählt mit', () => {
+    // Stück (12|10)…(21|10): hinter dem ersten Feld liegen A (an 13) und B (am Ende) = 30.000 kWh/a, am letzten nur B.
+    const a = neu('efh', 13, 9), b = neu('efh', 22, 10);
+    const objekte = dorf(...strang('d63', 10), a, b);
+    const v = verlustAnteile(berechneNetz(objekte, [quelle('kessel', 5)], 2, 75, undefined, { verlust: true }), objekte);
+    expect(v.stueck_pct([12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map(f))).toBeCloseTo(pct(10 * FELD_KWH, 30000), 6);
   });
 
   it('test_nr30_anteile_ohne_kunden_dahinter: Verlust zählt dann nur im Netz', () => {

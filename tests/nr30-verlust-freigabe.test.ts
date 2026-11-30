@@ -8,6 +8,7 @@ vi.mock('../src/core/verlust', async (orig) => {
   return { ...echt, get VERLUST_FREIGEGEBEN() { return schalter.frei; } };
 });
 
+import { schluessel } from '../src/core/feld';
 import { istLeitung, type TypId } from '../src/core/katalog';
 import { Spiel, neuerSpielstand } from '../src/core/spiel';
 import { serialisieren } from '../src/core/speichern';
@@ -71,6 +72,37 @@ describe('NR30 Merkmal mit_verlust (spiel.ts Bauende, AE-NR30-2)', () => {
     expect(leitungen(s).filter((o) => o.mit_verlust).map((o) => o.id)).toEqual([alt.id]);
     // 32er bei 65 °C: 0,1599 × 55 × 10 / 1000 = 0,087945 kW
     expect(s.netz.verlust_kw).toBeCloseTo(0.087945, 6);
+  });
+});
+
+describe('NR30 Randfall: Leitung auf Fluss und Bahn verliert wie jede andere', () => {
+  it('test_nr30_fluss_und_bahn_verlieren: Spülbohrung und Bahnquerung bekommen am Bauende das Merkmal', () => {
+    schalter.frei = true;
+    const z = { t: T0 };
+    const st = neuerSpielstand(T0);
+    st.objekte.find((o) => o.typ === 'hz')!.stufe = 6; // Bahnquerung erst ab Stufe 6 (NR27)
+    const s = new Spiel(st, () => z.t);
+    if (!s.stand.quelle_gewaehlt) s.ersteQuelleWaehlen('kessel');
+    s.stand.geld_eur = 1_000_000;
+    expect(abschnittOeffnen(s, z)).toBe(true);
+    // Ostweg ab der Heizzentrale (11|10)–(12|11) über Zeile 9 in den Fluss (19|9), (20|9);
+    // Nordweg über die Hauptstraße x = 10 bis unter die Gleise (10|−2), (10|−3).
+    const ost = [12, 13, 14, 15, 16, 17, 18, 19, 20].map((x): [number, number] => [x, 9]);
+    const nord = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3].map((y): [number, number] => [10, y]);
+    for (const [x, y] of [...ost, ...nord]) expect(s.platzieren('d25', x, y), `(${x}|${y})`).toEqual({ ok: true });
+    expect(s.istFluss(19, 9) && s.istFluss(20, 9)).toBe(true);
+    expect(s.istBahn(10, -2) && s.istBahn(10, -3)).toBe(true);
+    expect(s.abschnittAbschliessen().ok).toBe(true);
+    expect(s.materialBestellen()).toEqual({ ok: true });
+    const ende = s.stand.abschnitt!.bau!.ende_ms;
+    while (z.t <= ende) { z.t += 10_000; s.bis(z.t); }
+    expect(s.stand.abschnitt).toBeUndefined();
+    expect(leitungen(s)).toHaveLength(23);
+    expect(leitungen(s).every((o) => o.mit_verlust === true)).toBe(true);
+    // Jedes Feld 25er bei 65 °C: 0,1395 × 55 K × 10 m / 1000 = 0,076725 kW – auf Fluss und Gleisen genauso
+    const feld = s.netz.verlust_kw_feld as ReadonlyMap<number, number>;
+    for (const [x, y] of [[19, 9], [20, 9], [10, -2], [10, -3]] as const) expect(feld.get(schluessel(x, y)), `(${x}|${y})`).toBeCloseTo(0.076725, 6);
+    expect(s.netz.verlust_kw).toBeCloseTo(23 * 0.076725, 6);
   });
 });
 

@@ -454,9 +454,9 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
   const preis = (k: InnenQuelle): number =>
     (KATALOG[k.typ].betriebskosten_eur_je_kw_min as number) * (KATALOG[k.typ].elektrisch ? pv_faktor : 1);
   let rest = Math.max(0, genutzt_kw - aussen_kw);
-  let kosten_kunden = 0;
+  let kosten_kunden_eur_min = 0;
   const ab = Math.min(rest, abwaerme_kw);
-  kosten_kunden += ab * KONSTANTEN.abwaerme_eur_je_kw_min;
+  kosten_kunden_eur_min += ab * KONSTANTEN.abwaerme_eur_je_kw_min;
   rest -= ab;
   const laeuft_mit_kw = new Map<InnenQuelle, number>();
   const nachPreis = [...quellen].sort((a, b) => preis(a) - preis(b));
@@ -464,30 +464,30 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
     const h = Math.min(rest, leistung(k));
     rest -= h;
     laeuft_mit_kw.set(k, h);
-    kosten_kunden += h * preis(k);
+    kosten_kunden_eur_min += h * preis(k);
   }
   // NR30 (AE-NR30-5): Der Verlust als Energie auf der Spiel-Zeitskala läuft nach den Kunden durch dieselbe Einsatzreihenfolge
   // über die Restleistung je Quelle; was darüber hinausgeht, kostet den höchsten Preis der aktiven Innenquellen (ohne: 0 €).
   // Er macht keinen Kunden kalt und ändert weder laeuft_mit_kw noch den BHKW-Strom.
   const verlust_zuschlag_kw = verlust_kw * VERLUST_ZEITSKALA;
   let offen_kw = Math.max(0, verlust_zuschlag_kw - Math.max(0, aussen_kw - genutzt_kw));
-  let kosten_verlust = 0;
-  const abVerlust = Math.min(offen_kw, abwaerme_kw - ab);
-  kosten_verlust += abVerlust * KONSTANTEN.abwaerme_eur_je_kw_min;
-  offen_kw -= abVerlust;
+  let kosten_verlust_eur_min = 0;
+  const ab_verlust_kw = Math.min(offen_kw, abwaerme_kw - ab);
+  kosten_verlust_eur_min += ab_verlust_kw * KONSTANTEN.abwaerme_eur_je_kw_min;
+  offen_kw -= ab_verlust_kw;
   for (const k of nachPreis) {
     const h = Math.min(offen_kw, leistung(k) - (laeuft_mit_kw.get(k) as number));
     offen_kw -= h;
-    kosten_verlust += h * preis(k);
+    kosten_verlust_eur_min += h * preis(k);
   }
-  if (offen_kw > 0 && quellen.length) kosten_verlust += offen_kw * Math.max(...quellen.map(preis));
+  if (offen_kw > 0 && quellen.length) kosten_verlust_eur_min += offen_kw * Math.max(...quellen.map(preis));
   // A58: Ein BHKW erzeugt Strom im Verhältnis zur tatsächlich erzeugten Wärme (Kraft-Wärme-Kopplung).
   // Der BHKW-Strom zählt erst nach der Einsatzreihenfolge, damit er seine eigene Laufzeit nicht beeinflusst.
   for (const k of quellen) strom_kw += (laeuft_mit_kw.get(k) ?? 0) * (KATALOG[k.typ].strom_je_waerme ?? 0);
   const einspeisung_kw = Math.max(0, strom_kw - elektrisch_kw);
   // A33: niedrigere Vorlauftemperatur spart Betriebskosten (Pumpen, Netzverluste). Rohrverlust neuer Leitungen zusätzlich über
   // verlust.ts mit der eingestellten Temperatur – bewusste Rest-Doppelzählung, Simon F2a (AE-NR30-5)
-  const betriebskosten_eur_min = kosten_kunden * Math.max(0.5, 1 - (VORLAUF.start_c - vorlauf_c) * VORLAUF.ersparnis_je_k) + kosten_verlust;
+  const betriebskosten_eur_min = kosten_kunden_eur_min * Math.max(0.5, 1 - (VORLAUF.start_c - vorlauf_c) * VORLAUF.ersparnis_je_k) + kosten_verlust_eur_min;
   const P = PREISSTUFEN[preisstufe ?? 2];
   // A81: mittlere Einnahmen je Minute aus der Monatsabrechnung (Jahresverbrauch × Wärmepreis + 12 Grundgebühren, verteilt aufs Spieljahr)
   let einnahmen_eur_a = 0;
