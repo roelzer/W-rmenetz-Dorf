@@ -160,39 +160,78 @@ export function bauVorschlag(e: VorschlagEingabe): BauVorschlag | null {
     if (mitNachbarn) for (const nk of nachbarn(k)) if (nk !== KEIN_FELD) gesperrt[nk - ERSTER_SCHLUESSEL] = 1;
   };
 
+  const lasten = lastRechner(netz, objekte, start);
   // Gierige Kette (Bauplan Entscheidung 4 A): vom Kettenende zum nächst-günstigen offenen Haus, von dort weiter.
-  const weg: number[] = [];
+  let weg: number[] = [], last_kw: number[] = [];
   const haeuser: Objekt[] = [];
-  let ende = start, richtung = KEINE_RICHTUNG, summe_kw = 0;
+  let ende = start, richtung = KEINE_RICHTUNG;
   for (;;) {
     const t = teilstueck(ende, richtung);
     if (!t) break;
     const neu: Objekt[] = [];
     for (const k of t.felder) for (const o of amRand.get(k) ?? []) if (!erreicht.has(o.id) && !neu.includes(o)) neu.push(o);
-    const zusammen_kw = neu.reduce((s, o) => s + bedarfKw(o), summe_kw);
-    if (kleinsteLeitung(netz, zusammen_kw) === null) break;
+    const probe = [...weg, ...t.felder], probe_kw = lasten(probe);
+    if (kleinsteLeitung(netz, probe_kw[0]) === null) break;
     sperren(ende, true);
     t.felder.forEach((k, i) => sperren(k, i < t.felder.length - 1));
     for (const o of neu) { erreicht.add(o.id); haeuser.push(o); }
-    weg.push(...t.felder);
-    summe_kw = zusammen_kw;
+    weg = probe; last_kw = probe_kw;
     ende = t.felder[t.felder.length - 1];
     richtung = t.richtung;
   }
   if (!haeuser.length) return null;
 
-  // Anschluss je Haus wie in berechneNetz (A57): ein Leitungsende am Haus geht vor; sonst das erste angrenzende Wegfeld.
-  const index = new Map(weg.map((k, i) => [k, i]));
-  const letztes = weg.length - 1;
-  const last_kw = new Array<number>(weg.length).fill(0);
-  for (const o of haeuser) {
-    const an = randFelder(o).map(([x, y]) => index.get(schluessel(x, y))).filter((i): i is number => i !== undefined);
-    last_kw[an.includes(letztes) ? letztes : Math.min(...an)] += bedarfKw(o);
-  }
-  for (let i = letztes - 1; i >= 0; i--) last_kw[i] += last_kw[i + 1];
-
   const felder = weg.map((feld, i) => ({ feld, typ: kleinsteLeitung(netz, last_kw[i]) as TypId, last_kw: last_kw[i], bahn: e.bahn(feld) }));
   return { felder, haeuser: haeuser.map((o) => o.id), zuleitung_reicht: zuleitungReicht(netz, start, last_kw[0]) };
+}
+
+/**
+ * Last je Wegfeld, wenn der Weg ab `start` gebaut wäre. Der Anschluss je Haus folgt derselben Regel wie berechneNetz (A57):
+ * je Randfeld in derselben Reihenfolge der Wert „Leitungsende 0, sonst 1000“ plus Tiefe, das kleinste gewinnt. Darum zählen
+ * auch schon versorgte Häuser, die bisher an einer vorbeilaufenden Leitung hängen und an den neuen Weg wechseln würden, und der
+ * Start verliert sein Leitungsende. Die Last eines Felds enthält alle Häuser an diesem und an späteren Feldern.
+ */
+function lastRechner(netz: Netz, objekte: readonly Objekt[], start: number): (weg: readonly number[]) => number[] {
+  const kinder = new Map<number, number>();
+  for (const p of netz.eltern.values()) if (p !== KEIN_FELD) kinder.set(p, (kinder.get(p) ?? 0) + 1);
+  const anliegend = new Map<number, Objekt[]>();
+  for (const o of objekte) {
+    if (!zaehltFuerVorschau(o) || netz.anschluss.get(o.id)?.feld === KEIN_FELD) continue;
+    for (const [x, y] of randFelder(o)) {
+      const k = schluessel(x, y), liste = anliegend.get(k);
+      if (liste) liste.push(o); else anliegend.set(k, [o]);
+    }
+  }
+  const t_start = netz.tiefe.get(start) as number;
+  return (weg) => {
+    const index = new Map(weg.map((k, i) => [k, i]));
+    const letztes = weg.length - 1;
+    const wert = (k: number): number => {
+      const i = index.get(k);
+      if (i !== undefined) return (i === letztes ? 0 : 1000) + t_start + 1 + i;
+      const t = netz.tiefe.get(k);
+      if (t === undefined) return Infinity;
+      const nachbarn = (kinder.get(k) ?? 0) + (netz.eltern.get(k) !== KEIN_FELD ? 1 : 0) + (k === start ? 1 : 0);
+      return (nachbarn <= 1 ? 0 : 1000) + t;
+    };
+    const last_kw = new Array<number>(weg.length).fill(0);
+    const gezaehlt = new Set<number>();
+    for (const k of weg) {
+      for (const o of anliegend.get(k) ?? []) {
+        if (gezaehlt.has(o.id)) continue;
+        gezaehlt.add(o.id);
+        let best = Infinity, bestFeld = KEIN_FELD;
+        for (const [x, y] of randFelder(o)) {
+          const f = schluessel(x, y), w = wert(f);
+          if (w < best) { best = w; bestFeld = f; }
+        }
+        const i = index.get(bestFeld);
+        if (i !== undefined) last_kw[i] += bedarfKw(o);
+      }
+    }
+    for (let i = letztes - 1; i >= 0; i--) last_kw[i] += last_kw[i + 1];
+    return last_kw;
+  };
 }
 
 /** Trägt jedes Feld von `start` bis zur Heizzentrale die zusätzliche Last? Auch eine heute schon überlastete Zuleitung → false. */

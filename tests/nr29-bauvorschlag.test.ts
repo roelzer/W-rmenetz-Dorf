@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { LEITUNGEN, START_PREISSTUFE } from '../src/core/katalog';
+import { KATALOG, LEITUNGEN, START_PREISSTUFE, istLeitung, type TypId } from '../src/core/katalog';
 import { belegungskarte, berechneNetz, randFelder } from '../src/core/netz';
-import { KARTE_OBEN_Y } from '../src/core/feld';
+import { KARTE_OBEN_Y, feldVon } from '../src/core/feld';
+import { Spiel } from '../src/core/spiel';
+import { serialisieren } from '../src/core/speichern';
+import { neuerSpielstand } from '../src/core/start';
+import { BAHN_ZEILEN_Y, nordviertelAnlegen } from '../src/core/nordviertel';
+import { neubaugebietAnlegen } from '../src/core/neubaugebiet';
 import { kleinsteLeitung, zaehltFuerVorschau } from '../src/core/rohrvorschau';
 import { bauVorschlag, type BauVorschlag } from '../src/core/bauvorschlag';
-import type { Netz, Objekt } from '../src/core/typen';
+import type { Netz, Objekt, Spielstand } from '../src/core/typen';
 import { dorf, neu, quelle } from './hilfen';
 
 // NR29 (Bauplan docs/bauplaene/NR25-29-30.md, P2): Bauvorschlag für die nächste Leitung.
@@ -164,5 +169,206 @@ describe('NR29 Kern: bauVorschlag', () => {
     const objekte = dorf(neu('d63', 12, 10), neu('efh', 15, 10));
     const v = bauVorschlag({ netz: netzAus(objekte), objekte, start: f(12, 10), kosten: kostenKarte(objekte), bahn: (k) => k === f(14, 10) });
     expect(v?.felder.map((x) => x.bahn)).toEqual([false, true]);
+  });
+});
+
+// ───────────── Spiel: Zugang, Kostenkarte, Nachzeichnen ─────────────
+// Startkarte (orte.ts): Heizzentrale (11|10) 2×2 bis Stufe 2, Rand (10|10), (10|11), (13|10), (13|11), (11|9), (12|9), (11|12), (12|12).
+// Ausbaureserve bei Stufe 1–2: 3×3 ab (11|9) (erste Fläche ohne Straße/Fluss). Straßen: Spalte x = 10, Zeilen 6 und 17;
+// Fluss x = 19/20, Brücken in den Zeilen 6, 11, 17. Bahn y = −3/−2, Querung nur x = 10.
+const T0 = 1_000_000_000_000;
+type VorschlagSpiel = NonNullable<ReturnType<Spiel['bauVorschlag']>>;
+
+/** Startdorf mit offenem Bauabschnitt, ohne Leitungen und Stationen; `nurHz`: alle übrigen Objekte entfernt. */
+function spielMit(stufe: number, nurHz: boolean, vorher?: (st: Spielstand) => void): Spiel {
+  const st = neuerSpielstand(T0);
+  st.objekte = st.objekte.filter((o) => (nurHz ? o.typ === 'hz' : !istLeitung(o.typ)));
+  for (const o of st.objekte) if (o.station) { delete o.station; o.ohne_station = true; }
+  st.objekte.find((o) => o.typ === 'hz')!.stufe = stufe;
+  st.geld_eur = 1_000_000;
+  st.abschnitt = { phase: 'offen', bau: null };
+  vorher?.(st);
+  const s = new Spiel(st, () => T0);
+  if (!s.stand.quelle_gewaehlt) s.ersteQuelleWaehlen('kessel');
+  s.neuBerechnen();
+  return s;
+}
+function hausDazu(s: Spiel, x: number, y: number): Objekt {
+  const o: Objekt = { id: s.stand.naechste_id++, typ: 'efh', x, y, stufe: 1, bau: null, kasse_eur: 0, ohne_station: true };
+  s.stand.objekte.push(o);
+  s.neuBerechnen();
+  return o;
+}
+function zeichne(s: Spiel, typ: TypId, weg: ReadonlyArray<[number, number]>): void {
+  for (const [x, y] of weg) expect(s.platzieren(typ, x, y), `platzieren ${typ} (${x}|${y})`).toEqual({ ok: true });
+}
+const leitungBei = (s: Spiel, x: number, y: number): Objekt => s.stand.objekte.find((o) => istLeitung(o.typ) && o.x === x && o.y === y)!;
+const xy = (v: VorschlagSpiel): Array<[number, number]> => v.felder.map((x) => feldVon(x.feld));
+
+/** Legt jedes Vorschlagsfeld mit dem Finger-Weg (platzieren; am ersten Feld den Übergang zum Start wie beim Ziehen) und prüft
+ *  danach jedes Feld gegen die NR24-Vorschau (unabhängiges Orakel) und die erreichten Häuser. */
+function nachzeichnenUndPruefen(s: Spiel, v: VorschlagSpiel, start: [number, number]): void {
+  let vorher = leitungBei(s, ...start);
+  for (const f of v.felder) {
+    const [x, y] = feldVon(f.feld);
+    expect(s.platzieren(f.typ, x, y), `platzieren ${f.typ} (${x}|${y})`).toEqual({ ok: true });
+    const neu = leitungBei(s, x, y);
+    const v2 = s.trasseBeimZeichnenVerbinden(vorher, neu);
+    expect(v2 === null || v2.ok, `Übergang (${x}|${y})`).toBe(true);
+    vorher = neu;
+  }
+  for (const f of v.felder) expect(s.rohrVorschau(...feldVon(f.feld))?.noetig, `NR24 an ${feldVon(f.feld)}`).toBe(f.typ);
+  const erreicht = new Set(s.erreichteHaeuser());
+  for (const id of v.haeuser) expect(erreicht.has(id), `Haus ${id} erreicht`).toBe(true);
+}
+
+describe('NR29 Spiel: bauVorschlag', () => {
+  it('test_nr29_vorschlag_ist_zeichenbar + test_nr29_groessen_wie_nr24 + test_nr29_nicht_ueberdimensioniert: Startdorf, Heizzentrale Stufe 5 (3×3), 63er an ihrem Ostrand, viermal weiter (dichtes Netz)', () => {
+    const s = spielMit(5, false);
+    zeichne(s, 'd63', [[14, 11]]);
+    // Runde 1 ab der Heizzentrale; danach Abzweige ab dem ersten schon gezeichneten Feld, an dem es noch einen Vorschlag gibt.
+    const gezeichnet: Array<[number, number]> = [[14, 11]];
+    let runden = 0;
+    for (; runden < 4; runden++) {
+      const start = gezeichnet.find(([x, y]) => s.bauVorschlag(x, y) !== null);
+      if (!start) break;
+      const v = s.bauVorschlag(...start)!;
+      expect(v.frei_ab_stufe.size, 'alle Größen frei ab Stufe 5').toBe(0);
+      for (const f of v.felder) {
+        const kleiner = LEITUNGEN[LEITUNGEN.indexOf(f.typ) - 1];
+        if (kleiner) expect((KATALOG[kleiner].kapazitaet_kw as number) * s.netz.spreizung_faktor < f.last_kw, `${kleiner} trägt ${f.last_kw} kW nicht`).toBe(true);
+      }
+      nachzeichnenUndPruefen(s, v, start);
+      gezeichnet.push(...xy(v));
+    }
+    expect(runden, 'mindestens zwei Runden nachgezeichnet').toBeGreaterThanOrEqual(2);
+  });
+
+  it('test_nr29_baut_nichts: Spielstand vor und nach 20 Aufrufen gleich', () => {
+    const s = spielMit(2, false);
+    zeichne(s, 'd63', [[12, 12]]);
+    const vorher = serialisieren(s.stand);
+    for (let i = 0; i < 20; i++) s.bauVorschlag(i % 2 ? 12 : null, i % 2 ? 12 : null);
+    expect(s.bauVorschlag(12, 12)).not.toBeNull();
+    expect(serialisieren(s.stand)).toBe(vorher);
+  });
+
+  it('test_nr29_tutorial_aus und test_nr29_kein_abschnitt_null', () => {
+    const s = spielMit(2, false);
+    zeichne(s, 'd63', [[12, 12]]);
+    expect(s.bauVorschlag(12, 12)).not.toBeNull();
+    s.stand.tutorial = { kapitel: 1 };
+    expect(s.bauVorschlag(12, 12)).toBeNull();
+    delete s.stand.tutorial;
+    s.stand.abschnitt = { phase: 'bestellen', bau: null };
+    expect(s.bauVorschlag(12, 12)).toBeNull();
+    s.stand.abschnitt = undefined;
+    expect(s.bauVorschlag(12, 12)).toBeNull();
+  });
+
+  it('test_nr29_cache_gleiches_objekt: gleicher Schlüssel → dasselbe Objekt; anderer Start oder neue Leitung → neu', () => {
+    const s = spielMit(1, true);
+    hausDazu(s, 12, 17);
+    zeichne(s, 'd25', [[12, 12], [12, 13]]);
+    const a = s.bauVorschlag(12, 13);
+    expect(a).not.toBeNull();
+    expect(s.bauVorschlag(12, 13)).toBe(a);
+    expect(s.bauVorschlag(12, 12)).not.toBe(a);
+    zeichne(s, 'd25', [[12, 14]]);
+    expect(s.bauVorschlag(12, 13)).not.toBe(a);
+  });
+
+  it('Start: Feld ohne verbundene Leitung → höchste geplante ID; test_nr29_start_nach_zurueck', () => {
+    const s = spielMit(1, true);
+    hausDazu(s, 12, 16);
+    zeichne(s, 'd25', [[12, 12], [12, 13]]);
+    expect(s.bauVorschlag(5, 20)?.felder[0].feld).toBe(f(12, 14));
+    expect(s.bauVorschlag(null, null)?.felder[0].feld).toBe(f(12, 14));
+    expect(s.letzteLeitungZurueck().ok).toBe(true);
+    expect(s.bauVorschlag(null, null)?.felder[0].feld).toBe(f(12, 13));
+  });
+
+  it('Start = gebaute Leitung: Vorschlag ab dort, erstes Feld über den Übergang verbunden', () => {
+    const s = spielMit(1, true);
+    s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'd25', x: 12, y: 12, stufe: 1, bau: null, kasse_eur: 0 });
+    s.neuBerechnen();
+    hausDazu(s, 12, 15);
+    const v = s.bauVorschlag(12, 12)!;
+    expect(xy(v)).toEqual([[12, 13], [12, 14]]);
+    nachzeichnenUndPruefen(s, v, [12, 12]);
+  });
+
+  it('test_nr29_strasse_vor_gestattung: 6 Straßenfelder (6 × 10 €) statt 4 Wiesenfelder (4 × 10 € + 4 × 1.500 €)', () => {
+    const s = spielMit(1, true);
+    const h = hausDazu(s, 12, 16);
+    zeichne(s, 'd25', [[10, 11], [10, 12], [10, 13]]);
+    const v = s.bauVorschlag(10, 13)!;
+    expect(v.haeuser).toEqual([h.id]);
+    expect(xy(v)).toEqual([[10, 14], [10, 15], [10, 16], [10, 17], [11, 17], [12, 17]]);
+  });
+
+  it('test_nr29_ausbaureserve_gemieden: kein Vorschlagsfeld in der Reserve (11…13 | 9…11)', () => {
+    const s = spielMit(1, true);
+    // Stein (14|8) sperrt den Weg außen herum; der kürzeste Weg zum Haus (13|7) liefe über das Reservefeld (13|9).
+    s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'stein', x: 14, y: 8, stufe: 1, bau: null, kasse_eur: 0 });
+    const h = hausDazu(s, 13, 7);
+    zeichne(s, 'd25', [[12, 12], [13, 12], [14, 12], [14, 11], [14, 10], [14, 9]]);
+    const v = s.bauVorschlag(14, 9)!;
+    expect(v.haeuser).toEqual([h.id]);
+    expect(xy(v).filter(([x, y]) => x >= 11 && x <= 13 && y >= 9 && y <= 11)).toEqual([]);
+  });
+
+  it('Felder an der Heizzentrale bleiben frei (zweiter Abgang wäre ein Ring)', () => {
+    const s = spielMit(1, true);
+    const h = hausDazu(s, 11, 7);
+    zeichne(s, 'd25', [[10, 11]]);
+    const v = s.bauVorschlag(10, 11)!;
+    expect(v.haeuser).toEqual([h.id]);
+    const rand = [[10, 10], [10, 11], [13, 10], [13, 11], [11, 9], [12, 9], [11, 12], [12, 12]].map(([x, y]) => f(x, y));
+    expect(v.felder.filter((x) => rand.includes(x.feld))).toEqual([]);
+  });
+
+  it('test_nr29_fluss_ohne_spuelbohrung: ohne Freischaltung kein Weg durch den Fluss, ab Stufe 2 schon', () => {
+    const strang: Array<[number, number]> = [[12, 12], [13, 12], [14, 12], [15, 12], [16, 12], [17, 12], [18, 12], [18, 13], [18, 14]];
+    const ohne = spielMit(1, true);
+    hausDazu(ohne, 22, 14);
+    zeichne(ohne, 'd25', strang);
+    expect(ohne.bauVorschlag(18, 14)).toBeNull();
+    const mit = spielMit(2, true);
+    const h = hausDazu(mit, 22, 14);
+    zeichne(mit, 'd25', strang);
+    const v = mit.bauVorschlag(18, 14)!;
+    expect(v.haeuser).toEqual([h.id]);
+    expect(xy(v)).toEqual([[19, 14], [20, 14], [21, 14]]);
+  });
+
+  it('test_nr29_bahn_nur_querungsspalte: Gleise nur bei x = 10, dort bahn = true', () => {
+    const s = spielMit(6, true);
+    s.stand.nordviertel = true;
+    const h = hausDazu(s, 12, -5);
+    zeichne(s, 'd25', [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1].map((y) => [12, y] as [number, number]));
+    const v = s.bauVorschlag(12, -1)!;
+    expect(v.haeuser).toEqual([h.id]);
+    const gleise = v.felder.filter((x) => BAHN_ZEILEN_Y.includes(feldVon(x.feld)[1]));
+    expect(gleise.map((x) => feldVon(x.feld))).toEqual([[10, -2], [10, -3]]);
+    expect(gleise.every((x) => x.bahn)).toBe(true);
+    expect(v.felder.filter((x) => x.bahn).length).toBe(2);
+  });
+
+  it('test_nr29_laufzeit: größte Karte, ≥ 30 offene Häuser, 7 verschiedene Startfelder → Median < 8 ms', () => {
+    const s = spielMit(6, false, (st) => { nordviertelAnlegen(st); neubaugebietAnlegen(st, T0); });
+    const offen = s.stand.objekte.filter((o) => KATALOG[o.typ].kategorie === 'haus' && zaehltFuerVorschau(o));
+    expect(offen.length).toBeGreaterThanOrEqual(30);
+    const strang: Array<[number, number]> = [[14, 11], [15, 11], [16, 11], [17, 11], [18, 11], [19, 11], [20, 11], [21, 11]];
+    zeichne(s, 'd25', strang);
+    s.bauVorschlag(14, 11);
+    const zeiten: number[] = [];
+    for (const [x, y] of strang.slice(1)) {
+      const t = performance.now();
+      expect(s.bauVorschlag(x, y)).not.toBeUndefined();
+      zeiten.push(performance.now() - t);
+    }
+    zeiten.sort((a, b) => a - b);
+    expect(zeiten[3], `Median ${zeiten[3].toFixed(2)} ms aus ${zeiten.map((z) => z.toFixed(2)).join(', ')}`).toBeLessThan(8);
   });
 });
