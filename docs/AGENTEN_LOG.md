@@ -882,3 +882,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 08:42 | ■ 🟡 | kritiker | 🟡 Gegenprüfung Bauplan NR25-29-30, Fassung 3 (nur die vier Punkte, 17 Werkzeugaufrufe)  ([Bericht](docs/pruefberichte/20261130-084233-kritiker-a3b2164b0c81cb9ef.md)) |
 | 2026-11-30 08:42 | ▶ | entwickler | Entwickler P1 Leistungsanzeige-Kern |
 | 2026-11-30 08:42 | ▶ | entwickler | Entwickler P2 Bauvorschlag-Kern |
+| 2026-11-30 08:48 | ■ 🟡 | designer | 🟡 D1 ist fertig und committet (04f618b), mit drei offenen Bitten an dich. Ohne sie ist P4 nur mit Einschränkungen baubar.  ([Bericht](docs/pruefberichte/20261130-084804-designer-ac7a504ac5aca20a5.md)) |
