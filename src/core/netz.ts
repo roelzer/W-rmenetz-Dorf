@@ -4,6 +4,7 @@ import {
 } from './katalog';
 import { KARTE_OBEN_Y, KEIN_FELD, feldVon } from './feld';
 import type { InnenQuelle, Netz, Objekt } from './typen';
+import { VERLUST_FREIGEGEBEN, VERLUST_ZEITSKALA, mittlereTemperatur_c, verlustFeld_kw } from './verlust';
 
 /** Spreizung eines Kunden in K: Grundwert plus Upgrades (A33), aber höchstens Vorlauf minus Mindest-Rücklauf 40 °C (A73). */
 export function spreizungHaus_k(o: Objekt, vorlauf_c: number = VORLAUF.start_c): number {
@@ -106,7 +107,8 @@ export function leitungsNachbarn(x: number, y: number, istLeitungsfeld: (feld: n
  *  - Es wird nie mehr Wärme verteilt als erzeugt (genutzt ≤ verfügbar).
  *  - Einnahmen nur für warme Kunden, Betriebskosten nur für tatsächlich erzeugte Wärme.
  */
-export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe: number, vorlauf_c: number = VORLAUF.start_c, grundgebuehr_eur: number = GRUNDGEBUEHR.start_eur): Netz {
+export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe: number, vorlauf_c: number = VORLAUF.start_c, grundgebuehr_eur: number = GRUNDGEBUEHR.start_eur,
+  optionen: { verlust?: boolean } = {}): Netz {
   const belegung = belegungskarte(objekte);
   const nachId = new Map(objekte.map((o) => [o.id, o]));
   const hz = heizzentrale(objekte);
@@ -147,6 +149,21 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
   // A49: Eine Leitung transportiert bei größerer Spreizung mehr Wärme (Q = m·c·ΔT): Kapazität × Spreizung / Basisspreizung
   const spreizung_faktor = mittlereSpreizung_k(objekte, undefined, vorlauf_c) / SPREIZUNG_BASIS_K;
   const kap_kw = (k: number): number => (KATALOG[(leitungAn(k) as Objekt).typ].kapazitaet_kw as number) * spreizung_faktor;
+
+  // NR30 (AE-NR30-2, -5, Simon F2a): Rohrverlust der verbundenen Leitungen mit Merkmal, mit der eingestellten mittleren
+  // Temperatur. Altleitungen ohne Merkmal und Netze ohne Freigabe verlieren genau 0 – dann bleiben alle Zahlen bitgleich.
+  let verlust_kw = 0;
+  const verlust_kw_feld = new Map<number, number>();
+  if (optionen.verlust ?? VERLUST_FREIGEGEBEN) {
+    const t_mittel_c = mittlereTemperatur_c(vorlauf_c, spreizung_faktor * SPREIZUNG_BASIS_K);
+    for (const k of reihenfolge) {
+      const l = leitungAn(k) as Objekt;
+      if (l.mit_verlust !== true) continue;
+      const v = verlustFeld_kw(l.typ, t_mittel_c);
+      verlust_kw_feld.set(k, v);
+      verlust_kw += v;
+    }
+  }
 
   // Anschlusspunkt je Gebäude, Durchgang 1: nächstes erreichtes Leitungsfeld (oder direkt an der Heizzentrale)
   const anschluss = new Map<number, { feld: number; tiefe: number }>();
@@ -419,6 +436,8 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
     (a, b) => Number(beguenstigt.has(a.id)) - Number(beguenstigt.has(b.id)) ||
       (anschluss.get(a.id) as { tiefe: number }).tiefe - (anschluss.get(b.id) as { tiefe: number }).tiefe || a.id - b.id,
   );
+  // NR30 (Simon F2b, AE-NR30-5): Die Quelle trägt zuerst den Rohrverlust in echten kW, der Rest geht an die Kunden.
+  const fuer_kunden_kw = Math.max(0, verfuegbar_kw - verlust_kw);
   for (const o of geordnet) {
     const n = bedarfKw(o);
     const a = anschluss.get(o.id) as { feld: number };
@@ -426,7 +445,7 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
     if (a.feld !== KEIN_FELD && !kapazitaet_ok.get(a.feld)) { kalt.set(o.id, 'leitung'); continue; }
     const st = stationHolen(o.station);
     if (st && !stationReicht(st, o)) { kalt.set(o.id, 'station'); continue; } // A32/NR19: Station zu klein
-    if (genutzt_kw + n <= verfuegbar_kw) { genutzt_kw += n; warm.add(o.id); } else kalt.set(o.id, 'waerme');
+    if (genutzt_kw + n <= fuer_kunden_kw) { genutzt_kw += n; warm.add(o.id); } else kalt.set(o.id, 'waerme');
   }
 
   // Betriebskosten (Merit-Order: kostenlose Außenanlagen, dann Abwärme, dann günstigste Innenquelle)
@@ -435,23 +454,40 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
   const preis = (k: InnenQuelle): number =>
     (KATALOG[k.typ].betriebskosten_eur_je_kw_min as number) * (KATALOG[k.typ].elektrisch ? pv_faktor : 1);
   let rest = Math.max(0, genutzt_kw - aussen_kw);
-  let betriebskosten_eur_min = 0;
+  let kosten_kunden = 0;
   const ab = Math.min(rest, abwaerme_kw);
-  betriebskosten_eur_min += ab * KONSTANTEN.abwaerme_eur_je_kw_min;
+  kosten_kunden += ab * KONSTANTEN.abwaerme_eur_je_kw_min;
   rest -= ab;
   const laeuft_mit_kw = new Map<InnenQuelle, number>();
-  for (const k of [...quellen].sort((a, b) => preis(a) - preis(b))) {
+  const nachPreis = [...quellen].sort((a, b) => preis(a) - preis(b));
+  for (const k of nachPreis) {
     const h = Math.min(rest, leistung(k));
     rest -= h;
     laeuft_mit_kw.set(k, h);
-    betriebskosten_eur_min += h * preis(k);
+    kosten_kunden += h * preis(k);
   }
+  // NR30 (AE-NR30-5): Der Verlust als Energie auf der Spiel-Zeitskala läuft nach den Kunden durch dieselbe Einsatzreihenfolge
+  // über die Restleistung je Quelle; was darüber hinausgeht, kostet den höchsten Preis der aktiven Innenquellen (ohne: 0 €).
+  // Er macht keinen Kunden kalt und ändert weder laeuft_mit_kw noch den BHKW-Strom.
+  const verlust_zuschlag_kw = verlust_kw * VERLUST_ZEITSKALA;
+  let offen_kw = Math.max(0, verlust_zuschlag_kw - Math.max(0, aussen_kw - genutzt_kw));
+  let kosten_verlust = 0;
+  const abVerlust = Math.min(offen_kw, abwaerme_kw - ab);
+  kosten_verlust += abVerlust * KONSTANTEN.abwaerme_eur_je_kw_min;
+  offen_kw -= abVerlust;
+  for (const k of nachPreis) {
+    const h = Math.min(offen_kw, leistung(k) - (laeuft_mit_kw.get(k) as number));
+    offen_kw -= h;
+    kosten_verlust += h * preis(k);
+  }
+  if (offen_kw > 0 && quellen.length) kosten_verlust += offen_kw * Math.max(...quellen.map(preis));
   // A58: Ein BHKW erzeugt Strom im Verhältnis zur tatsächlich erzeugten Wärme (Kraft-Wärme-Kopplung).
   // Der BHKW-Strom zählt erst nach der Einsatzreihenfolge, damit er seine eigene Laufzeit nicht beeinflusst.
   for (const k of quellen) strom_kw += (laeuft_mit_kw.get(k) ?? 0) * (KATALOG[k.typ].strom_je_waerme ?? 0);
   const einspeisung_kw = Math.max(0, strom_kw - elektrisch_kw);
-  // A33: niedrigere Vorlauftemperatur spart Betriebskosten (Pumpen, Netzverluste)
-  betriebskosten_eur_min *= Math.max(0.5, 1 - (VORLAUF.start_c - vorlauf_c) * VORLAUF.ersparnis_je_k);
+  // A33: niedrigere Vorlauftemperatur spart Betriebskosten (Pumpen, Netzverluste). Rohrverlust neuer Leitungen zusätzlich über
+  // verlust.ts mit der eingestellten Temperatur – bewusste Rest-Doppelzählung, Simon F2a (AE-NR30-5)
+  const betriebskosten_eur_min = kosten_kunden * Math.max(0.5, 1 - (VORLAUF.start_c - vorlauf_c) * VORLAUF.ersparnis_je_k) + kosten_verlust;
   const P = PREISSTUFEN[preisstufe ?? 2];
   // A81: mittlere Einnahmen je Minute aus der Monatsabrechnung (Jahresverbrauch × Wärmepreis + 12 Grundgebühren, verteilt aufs Spieljahr)
   let einnahmen_eur_a = 0;
@@ -465,6 +501,7 @@ export function berechneNetz(objekte: Objekt[], innen: InnenQuelle[], preisstufe
     tiefe, eltern, reihenfolge, last_kw, kapazitaet_ok, engpass, reduzierung, aufteilung, anschluss, warm, kalt,
     verfuegbar_kw, genutzt_kw, bedarf_kw, betriebskosten_eur_min, einnahmen_eur_min,
     spreizung_faktor, pv_faktor, strom_kw, einspeisung_kw, laeuft_mit_kw, belegung, nachId,
+    verlust_kw, verlust_kw_feld, verlust_zuschlag_kw,
   };
 }
 

@@ -76,6 +76,9 @@ function werteReparieren(d: Rohstand & { objekte: unknown[] }, jetzt_ms: number)
   }
   for (const o of objekte) {
     if (!istZahl(o.kasse_eur)) { o.kasse_eur = 0; repariert.push('kasse_eur'); }
+    // NR30: Bewusst still (Muster naechste_id): Das Merkmal ist unsichtbar, und weil nur `true` an einer Leitung zählt,
+    // ändert das Löschen keine Zahl. `true` bleibt auch ohne Freigabe erhalten (AE-NR30-2).
+    if (o.mit_verlust !== undefined && (o.mit_verlust !== true || !istLeitung(o.typ))) delete o.mit_verlust;
     for (const k of ['zaehler_kwh', 'zaehler_eur', 'zaehler_grund_eur', 'zufriedenheit_pct'] as const) {
       if (o[k] !== undefined && !istZahl(o[k])) { delete o[k]; repariert.push(k); }
     }
