@@ -74,6 +74,18 @@ describe('NR29: Regeln ab src/core/bauvorschlag.ts', { timeout: 30000 }, () => {
     expect(verstoesse, `AE-NR29-1 verletzt: ${verstoesse.join(', ')} importiert Funktionen aus core/bauvorschlag. `
       + 'Erlaubter Weg: `import type { BauVorschlag }`; die Steuerung holt den Vorschlag über Spiel.bauVorschlag() und legt ihn in die Szene.').toEqual([]);
   });
+  it('AE-NR29-5: spiel.ts hat den gemeinsamen Helfer feldFrei, und der rechnet Ausbaureserve und Belegung nicht je Feld neu', () => {
+    const spiel = lies('src/core/spiel.ts');
+    const start = spiel.search(/\n\s{2}(private\s+)?feldFrei\s*\(/);
+    expect(start, 'AE-NR29-1/5 verletzt: src/core/spiel.ts hat keinen Helfer feldFrei(...). Erlaubter Weg: den Schleifenkörper von '
+      + 'kannPlatzieren in feldFrei(t, fx, fy, vorab) ziehen und in kannPlatzieren und der Kostenkarte nutzen (keine zweite Regelkopie).').toBeGreaterThanOrEqual(0);
+    const rest = spiel.slice(start + 1);
+    const ende = rest.search(/\n {2}\}\n/);
+    const koerper = ende < 0 ? rest : rest.slice(0, ende);
+    const teuer = ['hzAusbauReserve', 'sperrtAusbaureserve', 'belegungskarte', 'hzAusbauFlaechen'].filter((n) => new RegExp(`\\b${n}\\s*\\(`).test(koerper));
+    expect(teuer, `AE-NR29-5 verletzt: feldFrei ruft ${teuer.join(', ')} auf – das läuft dann für jedes Kartenfeld neu (Bildbudget). `
+      + 'Erlaubter Weg: Belegungskarte und Ausbaureserve einmal je Berechnung vorrechnen (FeldVorab) und als Parameter hineingeben.').toEqual([]);
+  });
 });
 
 const TRASSEN = 'src/core/trassen.ts';
@@ -86,7 +98,8 @@ describe('NR25: Regeln ab src/core/trassen.ts', { timeout: 30000 }, () => {
     const verstoesse = alle.filter((f) => !f.startsWith('src/core/'))
       .filter((f) => lies(f).split('\n').some((z) => /kapazitaet_kw/.test(z) && /spreizung_faktor/.test(z)));
     expect(verstoesse, `AE-NR25-1 verletzt: ${verstoesse.join(', ')} rechnet Kapazität × Spreizungsfaktor selbst. `
-      + 'Erlaubter Weg: leitungsLeistung(netz, feld) aus src/core/trassen.ts – Blatt und Kartenschild lesen dieselbe Zahl.').toEqual([]);
+      + 'Erlaubter Weg: leitungsLeistung(netz, feld) bzw. moeglichKw(netz, typ) aus src/core/trassen.ts – Blatt und Kartenschild lesen dieselbe Zahl, '
+      + 'auch bei geplanten oder unverbundenen Leitungen.').toEqual([]);
   });
 });
 
