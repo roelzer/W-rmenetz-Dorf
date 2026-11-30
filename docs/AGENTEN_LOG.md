@@ -904,3 +904,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:06 | ▶ | entwickler | Entwickler P4 Darstellung |
 | 2026-11-30 10:13 | ■ 🔴 | entwickler | 🔴 Status: BLOCKIERT (Kontext voll). P4 ist nur zu einem kleinen Teil gebaut.  ([Bericht](docs/pruefberichte/20261130-101329-entwickler-ab8011194ca7f4feb.md)) |
 | 2026-11-30 10:13 | ▶ | entwickler | Entwickler P4a Schalter und Meldung |
+| 2026-11-30 10:19 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Kontext voll), Ampel 🔴. Der Code ist fertig und grün, nur die Selbstprüfung fehlt noch  ([Bericht](docs/pruefberichte/20261130-101942-entwickler-a89bb6c7a4734607b.md)) |
+| 2026-11-30 10:19 | ▶ | entwickler | Entwickler P3: Selbstprüfung abschließen |
