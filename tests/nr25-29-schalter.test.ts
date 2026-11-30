@@ -202,6 +202,9 @@ describe('P4a Kennzeile als Kapsel (DESIGN 16.5)', () => {
       hud.vorschlagZeigen(vorschlag(2, { frei_ab_stufe: new Map<TypId, number>([['d63', 4]]) }));
       expect(warn.textContent).toBe('63er-Leitung gibt es ab Heizzentrale Stufe 4.');
       expect(warn.querySelector('svg')?.attrs.quelle).toBe(SYMBOLE.schloss);
+      expect(warn.querySelectorAll('svg'), 'Warnungswechsel tauscht das Zeichen, statt ein zweites davorzusetzen').toHaveLength(1);
+      hud.vorschlagZeigen(vorschlag(2, { gekuerzt: true }));
+      expect(warn.querySelectorAll('svg')).toHaveLength(1);
 
       hud.vorschlagZeigen(null);
       expect(sichtbar(kz)).toBe(false);
@@ -266,6 +269,15 @@ describe('P4a Stil: Gruppe neben der Zeichenleiste, Tippflächen, Kennzeile weic
     expect(css).toContain('body:has(#toast .toast) .vorschlag-kennzeile{opacity:0}');
     expect(css).toContain('body:not(:has(.blatt.zeichenleiste)) .vorschlag-kennzeile{display:none}');
     expect(css).toContain('#hud>.vorschlag-kennzeile{pointer-events:none}');
+  });
+
+  it('test_p4a_css_zustaende: an = Fläche knopf.gewaehlt eingedrückt; aus = Schrägstrich, nicht blass; gesperrt = Symbol 50 %, Schloss 18 px', () => {
+    expect(css).toContain('.zoomknopf.ansicht[aria-pressed="true"]{background:var(--menue-knopf-gewaehlt-0);');
+    expect(css).toMatch(/\.zoomknopf\.ansicht\.aus::after\{content:"";[^}]*height:var\(--menue-mass-px-ansicht-streich\)[^}]*background:var\(--menue-farbe-kontur\)/);
+    expect(css, 'aus ist nicht blass (blass heißt gesperrt)').not.toMatch(/\.zoomknopf\.ansicht\.aus\{[^}]*opacity/);
+    expect(css).toContain('.zoomknopf.ansicht[aria-disabled="true"]{background:var(--menue-knopf-aus-0);');
+    expect(css).toContain('.zoomknopf.ansicht[aria-disabled="true"]>.sym:first-child{opacity:.5}');
+    expect(css).toMatch(/\.zoomknopf\.ansicht \.ansicht-schloss\{position:absolute;[^}]*width:18px;height:18px\}/);
   });
 
   it('test_p4a_kennzeile_zwei_zeilen: Breite = Platz links der Zeichenleiste, ohne Deckel 340 – längste Warnung bleibt 2 Zeilen', () => {
