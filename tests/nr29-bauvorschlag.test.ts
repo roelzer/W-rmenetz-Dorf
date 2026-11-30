@@ -50,8 +50,10 @@ function kostenKarte(objekte: Objekt[], feld: (k: number) => number = () => 10):
   return kosten;
 }
 const keineBahn = (): boolean => false;
-function vorschlagFuer(objekte: Objekt[], start: number, feld?: (k: number) => number): BauVorschlag | null {
-  return bauVorschlag({ netz: netzAus(objekte), objekte, start, kosten: kostenKarte(objekte, feld), bahn: keineBahn });
+/** Leitungsgrenze, die in den Kern-Tests nie greift (Stufe 6 erlaubt 360 Leitungen, katalog.ts). */
+const OHNE_GRENZE = 360;
+function vorschlagFuer(objekte: Objekt[], start: number, feld?: (k: number) => number, freie_leitungsfelder = OHNE_GRENZE): BauVorschlag | null {
+  return bauVorschlag({ netz: netzAus(objekte), objekte, start, kosten: kostenKarte(objekte, feld), bahn: keineBahn, freie_leitungsfelder });
 }
 
 describe('NR29 Kern: bauVorschlag', () => {
@@ -65,6 +67,7 @@ describe('NR29 Kern: bauVorschlag', () => {
       ],
       haeuser: [efh.id],
       zuleitung_reicht: true,
+      gekuerzt: false,
     });
   });
 
@@ -169,7 +172,7 @@ describe('NR29 Kern: bauVorschlag', () => {
     const kunde = neu('efh', 12, 9), efh = neu('efh', 16, 10);
     const objekte = dorf(neu('d25', 12, 10), neu('d63', 13, 10), kunde, efh);
     const netz = { ...netzAus(objekte), spreizung_faktor: 2 };
-    const v = bauVorschlag({ netz, objekte, start: f(13, 10), kosten: kostenKarte(objekte), bahn: keineBahn });
+    const v = bauVorschlag({ netz, objekte, start: f(13, 10), kosten: kostenKarte(objekte), bahn: keineBahn, freie_leitungsfelder: OHNE_GRENZE });
     expect(v?.zuleitung_reicht).toBe(true);
   });
 
@@ -184,7 +187,7 @@ describe('NR29 Kern: bauVorschlag', () => {
     const objekte = dorf(neu('d32', 12, 10), neu('d63', 13, 10), neu('d63', 14, 10), h, o);
     expect(netzAus(objekte).anschluss.get(h.id)?.feld).toBe(f(13, 10));
     const v = vorschlagFuer(objekte, f(14, 10), ohneOst);
-    expect(v).toEqual({ felder: [{ feld: f(14, 11), typ: 'd32', last_kw: 20, bahn: false }], haeuser: [o.id], zuleitung_reicht: true });
+    expect(v).toEqual({ felder: [{ feld: f(14, 11), typ: 'd32', last_kw: 20, bahn: false }], haeuser: [o.id], zuleitung_reicht: true, gekuerzt: false });
     // Gegenprobe mit der Netzrechnung nach dem Bau: 20 kW auf dem 32er, Kapazität ok.
     const danach = netzAus([...objekte, neu('d32', 14, 11)]);
     expect(danach.last_kw.get(f(12, 10))).toBe(20);
@@ -239,7 +242,7 @@ describe('NR29 Kern: bauVorschlag', () => {
     const objekte = dorf(neu('d63', 12, 10), ...efhs, neu('efh', 23, 11));
     const netz = { ...netzAus(objekte), spreizung_faktor: 0.05 };
     const kosten = kostenKarte(objekte, (k) => (k >= f(0, 10) && k < f(0, 11) ? 10 : Infinity));
-    const v = bauVorschlag({ netz, objekte, start: f(12, 10), kosten, bahn: keineBahn });
+    const v = bauVorschlag({ netz, objekte, start: f(12, 10), kosten, bahn: keineBahn, freie_leitungsfelder: OHNE_GRENZE });
     expect(v?.haeuser).toEqual(efhs.slice(0, 3).map((h) => h.id));
     expect(v?.felder.map((x) => [x.feld, x.last_kw, x.typ])).toEqual([
       [f(13, 10), 30, 'd140'], [f(14, 10), 30, 'd140'], [f(15, 10), 20, 'd110'], [f(16, 10), 20, 'd110'],
@@ -275,9 +278,52 @@ describe('NR29 Kern: bauVorschlag', () => {
     expect(v?.felder.map((x) => x.feld)).toEqual([f(13, 10), f(14, 10), f(15, 10), f(15, 9)]);
   });
 
+  describe('Leitungsgrenze: nicht mehr Felder als noch Leitungen erlaubt sind', () => {
+    // Haus (17|10): Weg (13|10)…(16|10), 4 Felder, 10 kW.
+    const einHaus = (): { objekte: Objekt[]; efh: Objekt } => { const efh = neu('efh', 17, 10); return { objekte: dorf(neu('d63', 12, 10), efh), efh }; };
+
+    it('genau so viele freie wie Wegfelder (4) → ganzer Weg, nicht gekürzt', () => {
+      const { objekte, efh } = einHaus();
+      const v = vorschlagFuer(objekte, f(12, 10), undefined, 4);
+      expect(v?.felder.map((x) => [x.feld, x.last_kw])).toEqual([13, 14, 15, 16].map((x) => [f(x, 10), 10]));
+      expect([v?.haeuser, v?.gekuerzt]).toEqual([[efh.id], false]);
+    });
+
+    it('3 freie → die ersten 3 Felder, das Haus ist nicht erreicht (0 kW, 25er), gekürzt', () => {
+      const v = vorschlagFuer(einHaus().objekte, f(12, 10), undefined, 3);
+      expect(v).toEqual({
+        felder: [13, 14, 15].map((x) => ({ feld: f(x, 10), typ: 'd25', last_kw: 0, bahn: false })),
+        haeuser: [], zuleitung_reicht: true, gekuerzt: true,
+      });
+    });
+
+    it('0 freie (oder weniger) → kein Vorschlag', () => {
+      expect(vorschlagFuer(einHaus().objekte, f(12, 10), undefined, 0)).toBeNull();
+      expect(vorschlagFuer(einHaus().objekte, f(12, 10), undefined, -2)).toBeNull();
+    });
+
+    it('Kette über zwei Teilstücke, 4 freie: erstes Haus ganz, zweites Teilstück nach 2 Feldern gekürzt; Last nur vom ersten Haus', () => {
+      // Aufbau wie „Strang bis zum Ende“: Teilstück 1 (13|10), (14|10) zum Haus (14|9); Teilstück 2 bis (17|10) zum Haus (17|9).
+      const efhs = [14, 17].map((x) => neu('efh', x, 9));
+      const objekte = dorf(neu('d63', 12, 10), ...efhs);
+      const v = vorschlagFuer(objekte, f(12, 10), (k) => (k >= f(0, 10) && k < f(0, 11) ? 10 : Infinity), 4);
+      expect(v?.felder.map((x) => [x.feld, x.last_kw, x.typ])).toEqual([
+        [f(13, 10), 10, 'd25'], [f(14, 10), 10, 'd25'], [f(15, 10), 0, 'd25'], [f(16, 10), 0, 'd25'],
+      ]);
+      expect([v?.haeuser, v?.gekuerzt]).toEqual([[efhs[0].id], true]);
+    });
+
+    it('Kette endet genau an der Grenze (2 freie, erstes Teilstück 2 Felder): weiteres Haus erreichbar → gekürzt', () => {
+      const efhs = [14, 17].map((x) => neu('efh', x, 9));
+      const v = vorschlagFuer(dorf(neu('d63', 12, 10), ...efhs), f(12, 10), (k) => (k >= f(0, 10) && k < f(0, 11) ? 10 : Infinity), 2);
+      expect(v?.felder.map((x) => x.feld)).toEqual([f(13, 10), f(14, 10)]);
+      expect([v?.haeuser, v?.gekuerzt]).toEqual([[efhs[0].id], true]);
+    });
+  });
+
   it('Bahnfelder kommen aus der Eingabe', () => {
     const objekte = dorf(neu('d63', 12, 10), neu('efh', 15, 10));
-    const v = bauVorschlag({ netz: netzAus(objekte), objekte, start: f(12, 10), kosten: kostenKarte(objekte), bahn: (k) => k === f(14, 10) });
+    const v = bauVorschlag({ netz: netzAus(objekte), objekte, start: f(12, 10), kosten: kostenKarte(objekte), bahn: (k) => k === f(14, 10), freie_leitungsfelder: OHNE_GRENZE });
     expect(v?.felder.map((x) => x.bahn)).toEqual([false, true]);
   });
 });
@@ -497,6 +543,40 @@ describe('NR29 Spiel: bauVorschlag', () => {
     const v = s.bauVorschlag(14, 13)!;
     expect(v.felder.map((x) => [feldVon(x.feld), x.typ, x.last_kw])).toEqual([[[14, 14], 'd50', 50], [[14, 15], 'd50', 50]]);
     expect(v.frei_ab_stufe).toEqual(new Map([['d50', 2]]));
+  });
+
+  /** Legt gebaute 25er ab (0|23) zeilenweise nach oben ab, bis das Spiel `ziel` Leitungen hat (Stückzahl für die Leitungsgrenze). */
+  function leitungenAuffuellen(s: Spiel, ziel: number): void {
+    for (let i = 0; s.leitungsanzahl() < ziel; i++) {
+      s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'd25', x: i % 24, y: 23 - Math.floor(i / 24), stufe: 1, bau: null, kasse_eur: 0 });
+    }
+    s.neuBerechnen();
+  }
+
+  it('Leitungsgrenze (Stufe 1: 60 Leitungen, katalog.ts): bei 59 Leitungen zeigt der Vorschlag nur noch 1 Feld, und genau das lässt sich legen', () => {
+    const s = spielMit(1, true);
+    hausDazu(s, 12, 16);
+    zeichne(s, 'd25', [[12, 12], [12, 13]]);
+    expect(xy(s.bauVorschlag(12, 13)!)).toEqual([[12, 14], [12, 15]]);
+    leitungenAuffuellen(s, 59);
+    const v = s.bauVorschlag(12, 13)!;
+    expect(xy(v)).toEqual([[12, 14]]);
+    expect([v.haeuser, v.gekuerzt]).toEqual([[], true]);
+    // Orakel platzieren: das eine Feld geht, das nächste scheitert an der Leitungsgrenze.
+    expect(s.platzieren('d25', 12, 14)).toEqual({ ok: true });
+    expect(s.platzieren('d25', 12, 15).ok).toBe(false);
+  });
+
+  it('Zwischenspeicher merkt eine höhere Leitungsgrenze nach dem Ausbau der Heizzentrale (Stufe 3: 130, Stufe 4: 180)', () => {
+    const s = spielMit(3, true);
+    hausDazu(s, 15, 16);
+    zeichne(s, 'd25', [[14, 11], [15, 11], [15, 12], [15, 13]]);
+    leitungenAuffuellen(s, 129);
+    const vorher = s.bauVorschlag(15, 13)!;
+    expect([vorher.felder.length, vorher.gekuerzt]).toEqual([1, true]);
+    s.stand.objekte.find((o) => o.typ === 'hz')!.stufe = 4;
+    const nachher = s.bauVorschlag(15, 13)!;
+    expect([xy(nachher), nachher.gekuerzt]).toEqual([[[15, 14], [15, 15]], false]);
   });
 
   it('geklärte Gestattung macht die Wiese günstig, und der Zwischenspeicher merkt die neue Gestattung', () => {

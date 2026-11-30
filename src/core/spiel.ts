@@ -1306,10 +1306,13 @@ export class Spiel {
     const netz = this.probeGespeichert();
     const start = this.vorschlagStart(netz, x, y);
     if (start === null) return null;
-    const schluessel = [start, ...(['spuelbohrung', 'gestattung', 'bahnquerung'] as const).map((m) => freigeschaltet(this.stand, m)), this.stand.gestattungen?.length ?? 0].join('|');
+    // Leitungsgrenze wie in platzieren; 25er sind immer frei, und freie Größen teilen dieselbe Grenze (katalog.ts). Größen, die
+    // noch nicht frei sind, meldet frei_ab_stufe.
+    const freie_leitungsfelder = this.grenze('d25') - this.leitungsanzahl();
+    const schluessel = [start, ...(['spuelbohrung', 'gestattung', 'bahnquerung'] as const).map((m) => freigeschaltet(this.stand, m)), this.stand.gestattungen?.length ?? 0, freie_leitungsfelder].join('|');
     const sp = this.vorschlagSpeicher;
     if (sp && sp.netz === netz && sp.schluessel === schluessel) return sp.wert;
-    const v = bauVorschlag({ netz, objekte: this.stand.objekte, start, kosten: this.vorschlagKosten(start), bahn: (k) => istBahn(...feldVon(k)) });
+    const v = bauVorschlag({ netz, objekte: this.stand.objekte, start, kosten: this.vorschlagKosten(start), bahn: (k) => istBahn(...feldVon(k)), freie_leitungsfelder });
     const wert = v && { ...v, frei_ab_stufe: new Map(v.felder.filter((f) => !freigeschaltet(this.stand, f.typ)).map((f) => [f.typ, abStufe(f.typ)])) };
     this.vorschlagSpeicher = { netz, schluessel, wert };
     return wert;

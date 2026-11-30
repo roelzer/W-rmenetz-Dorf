@@ -22,6 +22,8 @@ export interface BauVorschlag {
   haeuser: number[];
   /** Weg Start → Heizzentrale trägt die zusätzliche Last */
   zuleitung_reicht: boolean;
+  /** Die Leitungsgrenze hat den Weg abgeschnitten (es gäbe noch mehr zu bauen); `haeuser` kann dann leer sein */
+  gekuerzt: boolean;
 }
 export interface VorschlagEingabe {
   netz: Netz; objekte: readonly Objekt[]; start: number;
@@ -29,6 +31,8 @@ export interface VorschlagEingabe {
   kosten: Float64Array;
   /** Liegt das Feld auf den Gleisen? Die Bahnzeilen kennt nur nordviertel.ts, das der reine Kern nicht importiert (AE-NR29-1). */
   bahn: (feld: number) => boolean;
+  /** So viele Leitungsfelder darf der Spieler noch legen (Leitungsgrenze der Heizzentralen-Stufe, spiel.ts platzieren). */
+  freie_leitungsfelder: number;
 }
 
 const N = KONSTANTEN.feldanzahl;
@@ -165,25 +169,30 @@ export function bauVorschlag(e: VorschlagEingabe): BauVorschlag | null {
   // Gierige Kette (Bauplan Entscheidung 4 A): vom Kettenende zum nächst-günstigen offenen Haus, von dort weiter.
   let weg: number[] = [], last_kw: number[] = [], wechsel: Wechsel[] = [];
   const haeuser: Objekt[] = [];
-  let ende = start, richtung = KEINE_RICHTUNG;
+  let ende = start, richtung = KEINE_RICHTUNG, gekuerzt = false;
   for (;;) {
     const t = teilstueck(ende, richtung);
     if (!t) break;
+    // Mehr Felder, als die Leitungsgrenze noch zulässt, kann der Spieler nicht legen: das Teilstück endet dort.
+    const teil = t.felder.slice(0, Math.max(0, e.freie_leitungsfelder - weg.length));
+    if (!teil.length) { gekuerzt = true; break; }
     const neu: Objekt[] = [];
-    for (const k of t.felder) for (const o of amRand.get(k) ?? []) if (!erreicht.has(o.id) && !neu.includes(o)) neu.push(o);
-    const probe = [...weg, ...t.felder], lp = lasten(probe), probe_kw = lp.last_kw;
+    for (const k of teil) for (const o of amRand.get(k) ?? []) if (!erreicht.has(o.id) && !neu.includes(o)) neu.push(o);
+    const probe = [...weg, ...teil], lp = lasten(probe), probe_kw = lp.last_kw;
     if (kleinsteLeitung(netz, probe_kw[0]) === null) break;
-    sperren(ende, true);
-    t.felder.forEach((k, i) => sperren(k, i < t.felder.length - 1));
     for (const o of neu) { erreicht.add(o.id); haeuser.push(o); }
     weg = probe; last_kw = probe_kw; wechsel = lp.wechsel;
+    if (teil.length < t.felder.length) { gekuerzt = true; break; }
+    sperren(ende, true);
+    t.felder.forEach((k, i) => sperren(k, i < t.felder.length - 1));
     ende = t.felder[t.felder.length - 1];
     richtung = t.richtung;
   }
-  if (!haeuser.length) return null;
+  // Ohne Kürzung endet jedes Teilstück an einem Haus; ein gekürzter Weg darf auch vor dem ersten Haus enden.
+  if (!weg.length) return null;
 
   const felder = weg.map((feld, i) => ({ feld, typ: kleinsteLeitung(netz, last_kw[i]) as TypId, last_kw: last_kw[i], bahn: e.bahn(feld) }));
-  return { felder, haeuser: haeuser.map((o) => o.id), zuleitung_reicht: zuleitungReicht(netz, start, last_kw[0], wechsel) };
+  return { felder, haeuser: haeuser.map((o) => o.id), zuleitung_reicht: zuleitungReicht(netz, start, last_kw[0], wechsel), gekuerzt };
 }
 
 /**
