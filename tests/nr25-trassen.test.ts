@@ -106,12 +106,23 @@ describe('NR25 trassenStuecke: Stücke mit gleicher Last und gleichem Typ', () =
   });
 
   it('test_nr25_stueck_grenzen: Abzweig beginnt neue Stücke; Reihenfolge nach Tiefe, dann Feldnummer', () => {
-    // T-Stück (13|10): Ast Ost (14|10) mit Haus (15|10), Ast Süd (13|11)–(13|12) mit Haus (13|13)
-    const n = netzAus(...strang('d50', 12, 14, 10), neu('d50', 13, 11), neu('d50', 13, 12), neu('efh', 15, 10), neu('efh', 13, 13));
+    // T-Stück (13|10): Ast Ost (14|10) mit Haus (15|10), Ast Nord (13|9)–(13|8) mit Haus (13|7). Der Nordast hat Tiefe 3
+    // wie der Ostast, aber die kleinere Feldnummer (229 < 254); beide stehen nach dem Stück ab der Heizzentrale (252, Tiefe 1).
+    const n = netzAus(...strang('d50', 12, 14, 10), neu('d50', 13, 9), neu('d50', 13, 8), neu('efh', 15, 10), neu('efh', 13, 7));
     expect(kurz(n)).toEqual([
       { felder: [f(12, 10), f(13, 10)], typ: 'd50', last_kw: 20 },
+      { felder: [f(13, 9), f(13, 8)], typ: 'd50', last_kw: 10 },
       { felder: [f(14, 10)], typ: 'd50', last_kw: 10 },
-      { felder: [f(13, 11), f(13, 12)], typ: 'd50', last_kw: 10 },
+    ]);
+  });
+
+  it('test_nr25_stueck_grenzen: Abzweig teilt auch dann, wenn ein Ast dieselbe Last wie die Zuleitung trägt', () => {
+    // T-Stück (13|10): Ast Ost (14|10) mit Haus (15|10) trägt 10 kW wie die Zuleitung, Stummel Nord (13|9) ohne Haus 0 kW
+    const n = netzAus(...strang('d50', 12, 14, 10), neu('d50', 13, 9), neu('efh', 15, 10));
+    expect(kurz(n)).toEqual([
+      { felder: [f(12, 10), f(13, 10)], typ: 'd50', last_kw: 10 },
+      { felder: [f(13, 9)], typ: 'd50', last_kw: 0 },
+      { felder: [f(14, 10)], typ: 'd50', last_kw: 10 },
     ]);
   });
 
