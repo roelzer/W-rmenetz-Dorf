@@ -24,7 +24,7 @@ import { eur, h } from './ui/dom';
 import { sprecherAktiv, sprecherZeigen } from './ui/sprecher';
 import { anleiterAusblenden, anleiterKasten, anleiterPlaetze, anleiterPlatz, anleiterPlatzFrei, anleiterRechteck, anleiterZeigen, zielFlaecheNebenKarte } from './ui/anleiter';
 import { KARTEN_VORLESENAME, eingabeSperre, ersatzZiel, infoKapsel, lochRand, schleierSetzen, spotlightAus, spotlightSetzen, stupsen, zielSichtbarMachen, type Finger, type Loch, type Rechteck, type SperrLage } from './ui/spotlight';
-import { einstellungenLesen, einstellungenOeffnen, einstellungenSchreiben } from './ui/einstellungen';
+import { einstellungenLesen, einstellungenOeffnen, einstellungenSchreiben, leistungAn, vorschlagAn } from './ui/einstellungen';
 import { Hud } from './ui/hud';
 import { zieleOeffnen } from './ui/ziele';
 import { spielOrt } from './core/neubaugebiet';
@@ -162,6 +162,10 @@ export class Steuerung implements Ui {
       geldfluss: () => this.geldflussOeffnen(),
       kwUmschalten: () => this.kwUmschalten(),
       kwAn: () => this.einstellungen.kw_anzeigen,
+      leistungUmschalten: () => this.leistungUmschalten(),
+      leistungAn: () => leistungAn(this.einstellungen),
+      vorschlagUmschalten: () => this.vorschlagUmschalten(),
+      vorschlagAn: () => vorschlagAn(this.einstellungen),
     });
     document.getElementById('app')!.append(this.hud.wurzel, h('div', { id: 'ebene' }));
     this.eingabe();
@@ -227,6 +231,18 @@ export class Steuerung implements Ui {
     this.einstellungen = { ...this.einstellungen, kw_anzeigen: !this.einstellungen.kw_anzeigen };
     einstellungenSchreiben(this.einstellungen);
     return this.einstellungen.kw_anzeigen;
+  }
+  /** NR25 (DESIGN 16.4): Leistung je Leitung ein/aus – Geräte-Einstellung (AE-NR29-3) wie der kW-Schalter. */
+  private leistungUmschalten(): boolean {
+    this.einstellungen = { ...this.einstellungen, leistung_anzeigen: !leistungAn(this.einstellungen) };
+    einstellungenSchreiben(this.einstellungen);
+    return leistungAn(this.einstellungen);
+  }
+  /** NR29 (DESIGN 16.4): Bauvorschlag ein/aus – Geräte-Einstellung (AE-NR29-3). */
+  private vorschlagUmschalten(): boolean {
+    this.einstellungen = { ...this.einstellungen, vorschlag_anzeigen: !vorschlagAn(this.einstellungen) };
+    einstellungenSchreiben(this.einstellungen);
+    return vorschlagAn(this.einstellungen);
   }
 
   private bewegungAnwenden(): void {

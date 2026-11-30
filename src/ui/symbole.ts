@@ -36,6 +36,10 @@ export const SYMBOLE = {
   // DESIGN.md 13.17.3: dasselbe gelbe Warndreieck wie an der Karte (Füllung ueberlast_zeichen, Rand und gezeichnetes „!“ in
   // kontur) – kein rotes „ausruf“, das zeigt Störungen an Häusern. Runde Ecken über stroke-linejoin.
   warndreieck: SVG(`<path d="M12 3L22 20.5H2z" fill="${tokens.menue.farbe.ueberlast_zeichen}" stroke="${tokens.menue.farbe.kontur}" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="${tokens.menue.farbe.kontur}" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="${tokens.menue.farbe.kontur}"/>`),
+  // DESIGN.md 16.4 Schalter-Gruppe (Vorlage docs/entwuerfe/nr25-29/mock.cjs, auf das 24er-Raster gebracht):
+  // Leistung je Leitung = Rohrstück mit Schild und blauer Farbfahne; Bauvorschlag = durchscheinender Weg mit Haus am Ende
+  leistung: SVG(`<path d="M2 17.5h20" stroke="${tokens.menue.farbe.kontur}" stroke-width="5" stroke-linecap="round"/><path d="M2 17.5h20" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/><rect x="5.5" y="3" width="13" height="8.5" rx="3" fill="#fffaf0" stroke="${tokens.menue.farbe.kontur}" stroke-width="1.8"/><path d="M6.2 4.4v5.7" stroke="#1f4fa8" stroke-width="2.8"/><path d="M9.7 7.2h5.5M12 11.5v3.5" stroke="${tokens.menue.farbe.kontur}" stroke-width="1.8" stroke-linecap="round"/>`),
+  vorschlag: SVG(`<path d="M3 20.3h8V12h5.6" fill="none" stroke="#fffaf0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.3h8V12h5.6" fill="none" stroke="#2f6fb8" stroke-opacity=".5" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.3h8V12h5.6" fill="none" stroke="${tokens.menue.farbe.kontur}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.6 8.3l3.7-3.2 3.7 3.2v5.5h-7.4z" fill="#fffaf0" stroke="${tokens.menue.farbe.kontur}" stroke-width="1.8" stroke-linejoin="round"/>`),
 } as const;
 
 export type SymbolName = keyof typeof SYMBOLE;

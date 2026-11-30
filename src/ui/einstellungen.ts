@@ -9,7 +9,14 @@ import { installationsKasten } from './installation';
 
 const SCHLUESSEL = 'waermedorf-einstellungen-v1';
 
-export interface Einstellungen { weniger_bewegung: boolean; kw_anzeigen: boolean; sparmodus: boolean }
+/** `leistung_anzeigen`/`vorschlag_anzeigen` (NR25/NR29, AE-NR29-3) sind optional: Ältere Speicherstände kennen sie nicht.
+ *  Gelesen werden sie nur über `leistungAn`/`vorschlagAn`, die den Standard kennen. */
+export interface Einstellungen { weniger_bewegung: boolean; kw_anzeigen: boolean; sparmodus: boolean; leistung_anzeigen?: boolean; vorschlag_anzeigen?: boolean }
+
+/** Leistung je Leitung: Standard aus – dann gilt das heutige Bild (Abnahme NR25). */
+export const leistungAn = (e: Einstellungen): boolean => e.leistung_anzeigen === true;
+/** Bauvorschlag: Standard an (Simon: „soll gezeigt werden“, Bauplan NR25-29-30 Entscheidung 6). */
+export const vorschlagAn = (e: Einstellungen): boolean => e.vorschlag_anzeigen !== false;
 
 const abonnenten: Array<(e: Einstellungen) => void> = [];
 /** Wer Einstellungen nur liest (Bildschleife), erfährt hier jede Änderung – egal, wer sie schreibt. */
@@ -19,7 +26,11 @@ export function einstellungenLesen(): Einstellungen {
   let gespeichert: Partial<Einstellungen> = {};
   try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? '{}'); } catch (fehler) { console.warn('Einstellungen nicht lesbar, Standard gilt', fehler); }
   const system = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return { weniger_bewegung: gespeichert.weniger_bewegung ?? system, kw_anzeigen: gespeichert.kw_anzeigen ?? true, sparmodus: gespeichert.sparmodus ?? false };
+  const e: Einstellungen = { weniger_bewegung: gespeichert.weniger_bewegung ?? system, kw_anzeigen: gespeichert.kw_anzeigen ?? true, sparmodus: gespeichert.sparmodus ?? false };
+  // Nur echte Wahrheitswerte übernehmen: Der Speicher kommt von außen und kann von Hand verändert sein.
+  if (typeof gespeichert.leistung_anzeigen === 'boolean') e.leistung_anzeigen = gespeichert.leistung_anzeigen;
+  if (typeof gespeichert.vorschlag_anzeigen === 'boolean') e.vorschlag_anzeigen = gespeichert.vorschlag_anzeigen;
+  return e;
 }
 
 /** Speichert und meldet die Änderung allen Abonnenten – auch wenn das Speichern scheitert, gilt sie für diese Sitzung. */
