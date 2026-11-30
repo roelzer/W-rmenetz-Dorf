@@ -173,6 +173,65 @@ describe('NR29 Kern: bauVorschlag', () => {
     expect(v?.zuleitung_reicht).toBe(true);
   });
 
+  // Aufbau für die beiden folgenden Tests: 32er (25 kW) an der Heizzentrale (12|10), Kunde H (13|11), offenes Haus O (15|11);
+  // (15|10) ist gesperrt, also führt der Weg über (14|11), das an H und an O grenzt.
+  const ohneOst = (k: number): number => (k === f(15, 10) ? Infinity : 10);
+
+  it('Zuleitung zählt ein wechselndes Haus nicht doppelt: H hängt heute an (13|10) und wechselt an das neue Ende (14|11) → 20 von 25 kW, reicht', () => {
+    // Heute: H (10 kW) an der vorbeilaufenden Leitung (13|10); auf dem 32er liegen 10 kW, frei 15 kW. Der Vorschlag bringt
+    // 20 kW (H + O), aber H nimmt seine 10 kW von (13|10) mit: nach dem Bau fließen 20 kW durch den 32er.
+    const h = neu('efh', 13, 11), o = neu('efh', 15, 11);
+    const objekte = dorf(neu('d32', 12, 10), neu('d63', 13, 10), neu('d63', 14, 10), h, o);
+    expect(netzAus(objekte).anschluss.get(h.id)?.feld).toBe(f(13, 10));
+    const v = vorschlagFuer(objekte, f(14, 10), ohneOst);
+    expect(v).toEqual({ felder: [{ feld: f(14, 11), typ: 'd32', last_kw: 20, bahn: false }], haeuser: [o.id], zuleitung_reicht: true });
+    // Gegenprobe mit der Netzrechnung nach dem Bau: 20 kW auf dem 32er, Kapazität ok.
+    const danach = netzAus([...objekte, neu('d32', 14, 11)]);
+    expect(danach.last_kw.get(f(12, 10))).toBe(20);
+    expect(danach.kapazitaet_ok.get(f(12, 10))).toBe(true);
+  });
+
+  it('Zuleitung: ein wechselndes Haus ohne Station steckt heute nicht in der Netzlast und wird nicht abgezogen → reicht nicht', () => {
+    // Wie oben, aber H hat noch keine Station (zählt für den Vorschlag, nicht in netz.last_kw) und Kunde K (12|9) hängt mit
+    // 10 kW an (12|10): frei 25 − 10 = 15 < 20. Wer H abzöge, käme auf 25 − 0 = 25 ≥ 20.
+    const h = neu('efh', 13, 11, { ohne_station: true }), o = neu('efh', 15, 11);
+    const objekte = dorf(neu('d32', 12, 10), neu('d63', 13, 10), neu('d63', 14, 10), neu('efh', 12, 9), h, o);
+    const netz = netzAus(objekte);
+    expect([netz.anschluss.get(h.id)?.feld, netz.last_kw.get(f(12, 10))]).toEqual([f(13, 10), 10]);
+    const v = vorschlagFuer(objekte, f(14, 10), ohneOst);
+    expect(v?.felder).toEqual([{ feld: f(14, 11), typ: 'd32', last_kw: 20, bahn: false }]);
+    expect(v?.zuleitung_reicht).toBe(false);
+  });
+
+  it('Zuleitung: ein wechselndes Haus wird nur auf seinem alten Weg abgezogen, nicht auf dem Strang des Starts → 25er reicht nicht', () => {
+    // Abgang A: 63er (12|10), 25er (13|10), 25er (14|10) = Start, ohne Last. Abgang B: 25er (12|11), (12|12), (12|13); H (13|12)
+    // hängt heute an der vorbeilaufenden (12|12) und wechselt an das neue Ende (14|12). Auf dem 25er (14|10) lägen nach dem Bau
+    // H + O = 20 kW > 15 kW. Wer H überall abzöge, käme auf 15 − 0 + 10 = 25 ≥ 20 und meldete fälschlich „reicht“.
+    const h = neu('efh', 13, 12), o = neu('efh', 15, 12);
+    const objekte = dorf(neu('d63', 12, 10), neu('d25', 13, 10), neu('d25', 14, 10), neu('d25', 12, 11), neu('d25', 12, 12), neu('d25', 12, 13), h, o);
+    expect(netzAus(objekte).anschluss.get(h.id)?.feld).toBe(f(12, 12));
+    const v = vorschlagFuer(objekte, f(14, 10));
+    expect(v?.haeuser).toEqual([o.id]);
+    expect(v?.felder.map((x) => [x.feld, x.last_kw])).toEqual([[f(14, 11), 20], [f(14, 12), 20]]);
+    expect(v?.zuleitung_reicht).toBe(false);
+  });
+
+  it('Start verliert sein Leitungsende: H hängt heute am Ende (13|10) und wechselt an das neue Ende (14|11) → 32er mit 20 kW', () => {
+    const h = neu('efh', 13, 11), o = neu('efh', 15, 11);
+    const objekte = dorf(neu('d32', 12, 10), neu('d63', 13, 10), h, o);
+    expect(netzAus(objekte).anschluss.get(h.id)?.feld).toBe(f(13, 10));
+    const v = vorschlagFuer(objekte, f(13, 10), ohneOst);
+    expect(v?.felder).toEqual([
+      { feld: f(14, 10), typ: 'd32', last_kw: 20, bahn: false },
+      { feld: f(14, 11), typ: 'd32', last_kw: 20, bahn: false },
+    ]);
+    // Orakel Netzrechnung (wie NR24): nach dem Bau hängt H am neuen Ende, auf (14|10) liegen 20 kW.
+    const danach = netzAus([...objekte, neu('d32', 14, 10), neu('d32', 14, 11)]);
+    expect(danach.anschluss.get(h.id)?.feld).toBe(f(14, 11));
+    expect(danach.last_kw.get(f(14, 10))).toBe(20);
+    expect(kleinsteLeitung(danach, 20)).toBe('d32');
+  });
+
   it('Abbruch, wenn die größte Leitung die Last nicht mehr trägt: Spreizungsfaktor 0,05 → 160er trägt 45 kW; das vierte Teilstück brächte 50 kW', () => {
     // Aufbau wie „Strang bis zum Ende“: das vierte Teilstück endet an (23|10) und erreicht dort zwei Häuser (30 + 20 = 50 kW).
     // Größen bei Faktor 0,05: 90er 13,5 kW, 110er 20 kW, 140er 35 kW.

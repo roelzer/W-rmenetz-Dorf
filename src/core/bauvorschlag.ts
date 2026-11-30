@@ -1,6 +1,6 @@
 import { KATALOG, KONSTANTEN, type TypId } from './katalog';
 import { KARTE_OBEN_Y, KEIN_FELD, feldVon, schluessel } from './feld';
-import { bedarfKw, belegtId, randFelder } from './netz';
+import { bedarfKw, belegtId, istKunde, randFelder } from './netz';
 import { kleinsteLeitung, zaehltFuerVorschau } from './rohrvorschau';
 import type { Netz, Objekt } from './typen';
 
@@ -163,7 +163,7 @@ export function bauVorschlag(e: VorschlagEingabe): BauVorschlag | null {
 
   const lasten = lastRechner(netz, objekte, start);
   // Gierige Kette (Bauplan Entscheidung 4 A): vom Kettenende zum nächst-günstigen offenen Haus, von dort weiter.
-  let weg: number[] = [], last_kw: number[] = [];
+  let weg: number[] = [], last_kw: number[] = [], wechsel: Wechsel[] = [];
   const haeuser: Objekt[] = [];
   let ende = start, richtung = KEINE_RICHTUNG;
   for (;;) {
@@ -171,19 +171,19 @@ export function bauVorschlag(e: VorschlagEingabe): BauVorschlag | null {
     if (!t) break;
     const neu: Objekt[] = [];
     for (const k of t.felder) for (const o of amRand.get(k) ?? []) if (!erreicht.has(o.id) && !neu.includes(o)) neu.push(o);
-    const probe = [...weg, ...t.felder], probe_kw = lasten(probe);
+    const probe = [...weg, ...t.felder], lp = lasten(probe), probe_kw = lp.last_kw;
     if (kleinsteLeitung(netz, probe_kw[0]) === null) break;
     sperren(ende, true);
     t.felder.forEach((k, i) => sperren(k, i < t.felder.length - 1));
     for (const o of neu) { erreicht.add(o.id); haeuser.push(o); }
-    weg = probe; last_kw = probe_kw;
+    weg = probe; last_kw = probe_kw; wechsel = lp.wechsel;
     ende = t.felder[t.felder.length - 1];
     richtung = t.richtung;
   }
   if (!haeuser.length) return null;
 
   const felder = weg.map((feld, i) => ({ feld, typ: kleinsteLeitung(netz, last_kw[i]) as TypId, last_kw: last_kw[i], bahn: e.bahn(feld) }));
-  return { felder, haeuser: haeuser.map((o) => o.id), zuleitung_reicht: zuleitungReicht(netz, start, last_kw[0]) };
+  return { felder, haeuser: haeuser.map((o) => o.id), zuleitung_reicht: zuleitungReicht(netz, start, last_kw[0], wechsel) };
 }
 
 /**
@@ -191,8 +191,9 @@ export function bauVorschlag(e: VorschlagEingabe): BauVorschlag | null {
  * je Randfeld in derselben Reihenfolge der Wert „Leitungsende 0, sonst 1000“ plus Tiefe, das kleinste gewinnt. Darum zählen
  * auch schon versorgte Häuser, die bisher an einer vorbeilaufenden Leitung hängen und an den neuen Weg wechseln würden, und der
  * Start verliert sein Leitungsende. Die Last eines Felds enthält alle Häuser an diesem und an späteren Feldern.
+ * `wechsel`: Kunden, die heute schon in netz.last_kw stecken und an den neuen Weg wechseln, mit ihrem alten Anschlussfeld.
  */
-function lastRechner(netz: Netz, objekte: readonly Objekt[], start: number): (weg: readonly number[]) => number[] {
+function lastRechner(netz: Netz, objekte: readonly Objekt[], start: number): (weg: readonly number[]) => { last_kw: number[]; wechsel: Wechsel[] } {
   const kinder = new Map<number, number>();
   for (const p of netz.eltern.values()) if (p !== KEIN_FELD) kinder.set(p, (kinder.get(p) ?? 0) + 1);
   const anliegend = new Map<number, Objekt[]>();
@@ -216,6 +217,7 @@ function lastRechner(netz: Netz, objekte: readonly Objekt[], start: number): (we
       return (nachbarn <= 1 ? 0 : 1000) + t;
     };
     const last_kw = new Array<number>(weg.length).fill(0);
+    const wechsel: Wechsel[] = [];
     const gezaehlt = new Set<number>();
     for (const k of weg) {
       for (const o of anliegend.get(k) ?? []) {
@@ -227,19 +229,32 @@ function lastRechner(netz: Netz, objekte: readonly Objekt[], start: number): (we
           if (w < best) { best = w; bestFeld = f; }
         }
         const i = index.get(bestFeld);
-        if (i !== undefined) last_kw[i] += bedarfKw(o);
+        if (i === undefined) continue;
+        last_kw[i] += bedarfKw(o);
+        const alt = netz.anschluss.get(o.id);
+        if (alt && istKunde(o)) wechsel.push({ bedarf_kw: bedarfKw(o), alt_feld: alt.feld });
       }
     }
     for (let i = letztes - 1; i >= 0; i--) last_kw[i] += last_kw[i + 1];
-    return last_kw;
+    return { last_kw, wechsel };
   };
 }
 
-/** Trägt jedes Feld von `start` bis zur Heizzentrale die zusätzliche Last? Auch eine heute schon überlastete Zuleitung → false. */
-function zuleitungReicht(netz: Netz, start: number, zusatz_kw: number): boolean {
+/** Kunde, der an den neuen Weg wechselt; seine Last steckt heute in netz.last_kw auf dem Weg ab `alt_feld` zur Heizzentrale. */
+interface Wechsel { bedarf_kw: number; alt_feld: number }
+
+/**
+ * Trägt jedes Feld von `start` bis zur Heizzentrale die zusätzliche Last? Auch eine heute schon überlastete Zuleitung → false.
+ * Ein wechselnder Kunde ist in `zusatz_kw` enthalten und steckt heute schon in netz.last_kw auf seinem alten Weg; auf den
+ * Feldern dieses alten Wegs wird er abgezogen, sonst zählte er dort doppelt.
+ */
+function zuleitungReicht(netz: Netz, start: number, zusatz_kw: number, wechsel: readonly Wechsel[]): boolean {
+  const abzug_kw = new Map<number, number>();
+  for (const w of wechsel) for (let f = w.alt_feld; f !== KEIN_FELD; f = netz.eltern.get(f) as number) abzug_kw.set(f, (abzug_kw.get(f) ?? 0) + w.bedarf_kw);
   for (let f = start; f !== KEIN_FELD; f = netz.eltern.get(f) as number) {
     const typ = (netz.nachId.get(belegtId(netz.belegung, f)) as Objekt).typ;
-    if ((KATALOG[typ].kapazitaet_kw as number) * netz.spreizung_faktor - (netz.last_kw.get(f) as number) < zusatz_kw) return false;
+    const heute_kw = (netz.last_kw.get(f) as number) - (abzug_kw.get(f) ?? 0);
+    if ((KATALOG[typ].kapazitaet_kw as number) * netz.spreizung_faktor - heute_kw < zusatz_kw) return false;
   }
   return true;
 }
