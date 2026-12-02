@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 // - Die Heizzentrale Stufe 6 kann rechnerisch nicht alle Häuser der Karte (Dorf + Süd + Nord) decken.
 
 import { KATALOG, KONSTANTEN, type TypId } from '../src/core/katalog';
-import { bedarfKw } from '../src/core/netz';
+import { bedarfKw, trassenUebergang } from '../src/core/netz';
 import { NORD_PLAN } from '../src/core/nordviertel';
 import { passendeStation } from '../src/core/katalog';
 import { Spiel } from '../src/core/spiel';
@@ -44,7 +44,7 @@ describe('NR27 pruefen: Versorgung des Nordviertels bei Stufe 6', () => {
       for (const [x, y] of felder) expect(sp.platzieren(typ, x, y), `${typ} ${x}|${y}`).toEqual({ ok: true });
       // Trassenübergang zur gebauten Querung (10|−3) verbinden (Regel vor NR27: neu an gebaut ist zunächst getrennt)
       const a4 = sp.stand.objekte.find((o) => o.x === 10 && o.y === -4)!, q3 = sp.stand.objekte.find((o) => o.x === 10 && o.y === -3)!;
-      expect(sp.trassenUmschalten(a4.id, q3.id).ok).toBe(true);
+      if (trassenUebergang(a4, q3) === false) expect(sp.trassenUmschalten(a4.id, q3.id).ok).toBe(true); // Verlängerung eines Rohrendes in der Nordzone ist schon verbunden
       expect(sp.abschnittAbschliessen().ok).toBe(true);
       expect(sp.materialBestellen().ok).toBe(true);
       uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
@@ -55,7 +55,7 @@ describe('NR27 pruefen: Versorgung des Nordviertels bei Stufe 6', () => {
     uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
     for (const y of [-1, -2, -3]) expect(sp.platzieren('d90', 10, y).ok).toBe(true);
     const an = sp.stand.objekte.find((o) => o.x === 10 && o.y === -1)!, alt0 = sp.stand.objekte.find((o) => o.x === 10 && o.y === 0)!;
-    expect(sp.trassenUmschalten(an.id, alt0.id).ok).toBe(true);
+    if (trassenUebergang(an, alt0) === false) expect(sp.trassenUmschalten(an.id, alt0.id).ok).toBe(true);
     sp.abschnittAbschliessen(); expect(sp.materialBestellen().ok).toBe(true);
     uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
     expect(sp.stand.nordviertel).toBe(true);
@@ -91,5 +91,26 @@ describe('NR27 pruefen: Versorgung des Nordviertels bei Stufe 6', () => {
     const innen_max_kw = plaetze * staerkste_kw;
     console.info(`NR27 Bilanz Stufe 6: Dorf+Süd ${dorfSued_kw.toFixed(1)} kW (${kunden.length} Kunden), Nord ${nord_kw.toFixed(1)} kW, Heizhaus max ${innen_max_kw} kW`);
     expect(innen_max_kw).toBeGreaterThanOrEqual(dorfSued_kw + nord_kw);
+  });
+});
+
+describe('Solo-Fix 2026-12-02: Weiterbau hinter der Querung ohne Handschalter verbunden', () => {
+  it('test_querung_weiterbau_ist_verbunden: neues Feld (10|−4) am gebauten Querungsende (10|−3) ist sofort dieselbe Trasse', () => {
+    const text = readFileSync(new URL(`./referenz/nr27/${DATEI}`, import.meta.url), 'utf8');
+    const d = JSON.parse(text) as Spielstand;
+    const uhr = { t: d.zuletzt_ms };
+    const sp = new Spiel(ladenMitBefund(text, uhr.t).stand, () => uhr.t);
+    expect(sp.abschnittPlanen().ok).toBe(true);
+    uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
+    for (const y of [-1, -2, -3]) expect(sp.platzieren('d90', 10, y).ok).toBe(true);
+    const an = sp.stand.objekte.find((o) => o.x === 10 && o.y === -1)!, alt0 = sp.stand.objekte.find((o) => o.x === 10 && o.y === 0)!;
+    expect(sp.trassenUmschalten(an.id, alt0.id).ok).toBe(true);
+    sp.abschnittAbschliessen(); expect(sp.materialBestellen().ok).toBe(true);
+    uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
+    expect(sp.abschnittPlanen().ok).toBe(true);
+    uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
+    expect(sp.platzieren('d90', 10, -4).ok).toBe(true);
+    const neu = sp.stand.objekte.find((o) => o.x === 10 && o.y === -4)!, q3 = sp.stand.objekte.find((o) => o.x === 10 && o.y === -3)!;
+    expect(trassenUebergang(neu, q3)).toBe(true);
   });
 });

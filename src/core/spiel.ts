@@ -5,7 +5,7 @@ import {
   alleSchluessel, belegtId, belegungskarte, berechneNetz, leitungsNachbarn, mittlereSpreizung_k, spreizungHaus_k, bedarfKw, nutzungsfaktor, dorfwert, groesse, heizzentrale, istAktiv, istKunde, stationReicht, pufferStationReicht, randFelder, trassenUebergang,
 } from './netz';
 import { feldVon, KARTE_OBEN_Y } from './feld';
-import { istBahn, nordSperre, nordviertelAnlegen, querungGebaut } from './nordviertel';
+import { istBahn, nordSperre, nordviertelAnlegen, QUERUNG_X, querungGebaut } from './nordviertel';
 import { nordHinweisText, nordText } from './nord-texte';
 import type { Abrechnung, Bau, InnenQuelle, Netz, Objekt, Spielstand } from './typen';
 import { neubaugebietAnlegen, neubaugebietLayout2Anlegen, neubauPlan, neubauStrassen, spielOrt } from './neubaugebiet';
@@ -630,7 +630,9 @@ export class Spiel {
       const geplant = nachbarn.filter((o) => o.geplant);
       if (geplant.length && this.schliesstLeitungsring(geplant, x, y)) return this.nein(RINGSCHLUSS);
       const id = this.stand.naechste_id++;
-      const trassenUebergaenge = Object.fromEntries(nachbarn.filter((o) => !o.geplant).map((o) => [o.id, false]));
+      // Verlängert die neue Leitung ein gebautes Rohrende geradeaus (kein Abzweig, kein Anbohren), ist sie dieselbe Trasse:
+      // sonst bliebe z. B. der Abschnitt hinter der Bahnquerung still vom Netz getrennt und kalt.
+      const trassenUebergaenge = Object.fromEntries(nachbarn.filter((o) => !o.geplant).map((o) => [o.id, this.verlaengertRohrende(o, x, y)]));
       this.stand.objekte.push({ id, typ: t, x, y, stufe: 1, bau: null, kasse_eur: 0, geplant: true, _pop: this.uhr(),
         ...(Object.keys(trassenUebergaenge).length ? { trassenUebergaenge } : {}) });
       this.schritt('leitung_gezeichnet', id);
@@ -1142,6 +1144,16 @@ export class Spiel {
   private brauchtAnbohrung(o: Objekt): boolean {
     // A88/F1: vor der Freischaltung der Vorsehung kostet Andocken nichts
     return freigeschaltet(this.stand, 'vorsehung') && this.laeuftDurch(o);
+  }
+  /** Das gebaute Rohr `o` ist ein Leitungsende, und (x|y) setzt es geradeaus fort; es ist das einzige gebaute Rohr am neuen Feld. */
+  private verlaengertRohrende(o: Objekt, x: number, y: number): boolean {
+    // Nur in der Nordzone (Stichstraße x = 10 bis zur Querung); die Trassenregel im Dorf bleibt unverändert (Simon).
+    if (x !== QUERUNG_X || y > 0 || !istLeitung(o.typ) || o.geplant || this.laeuftDurch(o)) return false;
+    const gebaut = this.stand.objekte.filter((a) => istLeitung(a.typ) && !a.geplant);
+    if (gebaut.filter((a) => Math.abs(a.x - x) + Math.abs(a.y - y) === 1).length !== 1) return false;
+    const dx = x - o.x, dy = y - o.y;
+    const dahinter = gebaut.filter((a) => Math.abs(a.x - o.x) + Math.abs(a.y - o.y) === 1);
+    return dahinter.length === 0 || (dahinter.length === 1 && dahinter[0].x === o.x - dx && dahinter[0].y === o.y - dy);
   }
   /** Gebaute Leitung, die hier durchläuft (kein Leitungsende) und keine Vorsehung hat. */
   private laeuftDurch(o: Objekt): boolean {
