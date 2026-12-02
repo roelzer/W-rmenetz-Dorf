@@ -39,7 +39,8 @@ function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte): HTMLEl
     hinweis.hidden = !hinweis.hidden;
     info.setAttribute('aria-expanded', String(!hinweis.hidden));
   } }, symbol('frage'));
-  return [zeile(h('span', {}, verlustText(id), info), verlustWert(werte)), hinweis];
+  // Geschützte Leerzeichen: „unter 1 kW“ darf auf 667 px nicht über zwei Zeilen brechen
+  return [zeile(h('span', {}, verlustText(id), info), verlustWert(werte).replace(/ /g, '\u00a0')), hinweis];
 }
 
 export function anfrageKasten(sp: Spiel, o: Objekt, nachAktion: () => void): HTMLDivElement | null {
