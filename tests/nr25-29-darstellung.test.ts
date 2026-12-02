@@ -199,7 +199,7 @@ describe('NR25/NR29 in der ganzen Szene (szene.ts)', () => {
 });
 
 // ---------- Steuerung ----------
-interface St { szene(): Szene; stempeln(t: string): void; kontext(id: number | null): void; kamera: { mitte(x: number, y: number): [number, number]; feld(a: number, b: number): [number, number] } }
+interface St { szene(): Szene; stempeln(t: string, radieren?: boolean, vorsehen?: boolean): void; kontext(id: number | null): void; kamera: { mitte(x: number, y: number): [number, number]; feld(a: number, b: number): [number, number] } }
 const st = (u: EchteUmgebung): St => u.st as unknown as St;
 /** Altes Startdorf (40er (10|10)…(10|14), 25er (11|14)), offener Abschnitt, viel Geld; Haus östlich am Strangende. */
 const dorf = (): Spiel => {
