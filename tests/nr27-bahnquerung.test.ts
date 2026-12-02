@@ -257,21 +257,26 @@ describe('NR27 P3 Leitungsgrenze und Balance', () => {
     expect(spiel(6, uhr).grenze('d25')).toBe(360);
     expect(spiel(5, uhr).grenze('d25')).toBe(240);
     for (const l of LEITUNGEN) expect(KATALOG[l].grenze![5], l).toBe(360);
-    const sp = spiel(6, uhr);
-    for (let i = 0; i < 360; i++) sp.stand.objekte.push({ id: sp.stand.naechste_id++, typ: 'd25', x: 0, y: 100 + i, stufe: 1, bau: null, kasse_eur: 0 });
-    const r = sp.platzieren('d25', 10, 1);
-    expect(r).toEqual({ ok: false, hinweis: 'Mehr Leitungen gehen nicht – die Heizzentrale hat schon die höchste Stufe' });
+    // NR31: Höchststufe ist jetzt 8; auf Stufe 6 und 7 steigt die Leitungsgrenze nicht mehr („Höchstzahl“), auf 8 gilt der Höchststufen-Text
+    for (const [stufe, text] of [[6, 'Mehr Leitungen gehen nicht – das ist die Höchstzahl'], [7, 'Mehr Leitungen gehen nicht – das ist die Höchstzahl'], [8, 'Mehr Leitungen gehen nicht – die Heizzentrale hat schon die höchste Stufe']] as const) {
+      const sp = spiel(stufe, uhr);
+      for (let i = 0; i < 360; i++) sp.stand.objekte.push({ id: sp.stand.naechste_id++, typ: 'd25', x: 0, y: 100 + i, stufe: 1, bau: null, kasse_eur: 0 });
+      expect(sp.platzieren('d25', 10, 1), `Stufe ${stufe}`).toEqual({ ok: false, hinweis: text });
+    }
     const fuenf = spiel(5, uhr);
     for (let i = 0; i < 240; i++) fuenf.stand.objekte.push({ id: fuenf.stand.naechste_id++, typ: 'd25', x: 0, y: 100 + i, stufe: 1, bau: null, kasse_eur: 0 });
     expect(fuenf.platzieren('d25', 10, 1).hinweis).toBe('Mehr Leitungen ab der nächsten Heizzentralen-Stufe');
   });
 
   it('Meldung bei Höchststufe auch für andere Typen ohne „nächste Stufe“', () => {
-    const uhr = { t: T0 }, sp = spiel(6, uhr, false);
+    // NR31: Höchststufe 8; Stufe 6 hat dieselbe Baumgrenze, aber „Höchstzahl“ statt „höchste Stufe“
     const typ: TypId = 'baum';
     const frei = KATALOG[typ].grenze![4];
-    for (let i = 0; i < frei; i++) sp.stand.objekte.push({ id: sp.stand.naechste_id++, typ, x: 0, y: 100 + i, stufe: 1, bau: null, kasse_eur: 0 });
-    expect(sp.platzieren(typ, 10, 1).hinweis).toBe(`Mehr ${KATALOG[typ].name} gehen nicht – die Heizzentrale hat schon die höchste Stufe`);
+    for (const [stufe, ende] of [[6, 'gehen nicht – das ist die Höchstzahl'], [8, 'gehen nicht – die Heizzentrale hat schon die höchste Stufe']] as const) {
+      const uhr = { t: T0 }, sp = spiel(stufe, uhr, false);
+      for (let i = 0; i < frei; i++) sp.stand.objekte.push({ id: sp.stand.naechste_id++, typ, x: 0, y: 100 + i, stufe: 1, bau: null, kasse_eur: 0 });
+      expect(sp.platzieren(typ, 10, 1).hinweis, `Stufe ${stufe}`).toBe(`Mehr ${KATALOG[typ].name} ${ende}`);
+    }
   });
 
   it('test_nr27_balance_leitungen', () => {

@@ -287,11 +287,15 @@ describe('NR27 P5a3 Katalogkarte bei Höchststufe (Bauplan P3 Regel 9, ENTSCHEID
   // Tabelle, Zähler fehlt; die Prüfung mit Stufe 5 fängt den umgekehrten Fehler (Höchststufen-Text schon vorher).
   it('volle Leitungsgrenze: Stufe 6 zeigt HOECHSTSTUFE, Stufe 5 weiter „mehr ab nächster Stufe“', async () => {
     schalter.frei = false;
-    expect(KONSTANTEN.heizzentrale_hoechststufe).toBe(6);
-    await echteSteuerung(voll(6, 360), (u) => {
+    expect(KONSTANTEN.heizzentrale_hoechststufe).toBe(8); // NR31
+    await echteSteuerung(voll(8, 360), (u) => {
       u.st.katalog('netz');
       expect(grund(u)).toBe(`360/360 · ${t('HOECHSTSTUFE')}`);
       expect(grund(u)).toBe('360/360 · höchste Stufe erreicht');
+    });
+    await echteSteuerung(voll(6, 360), (u) => {
+      u.st.katalog('netz');
+      expect(grund(u)).toBe('360/360 · Höchstzahl erreicht'); // NR31: Stufe 6 ist nicht die höchste, die Grenze steigt aber nicht mehr
     });
     await echteSteuerung(voll(5, 240), (u) => {
       u.st.katalog('netz');

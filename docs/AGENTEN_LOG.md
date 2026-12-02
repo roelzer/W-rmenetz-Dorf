@@ -929,3 +929,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 14:40 | ■ 🟡 | produktpruefer | **Ampel: 🟡 gelb.** NR25, NR29 und der Bahn-Fix laufen, mit kleinen Mängeln. NR30 habe ich nicht abgenommen: die Prüfung mit gesetztem Schalter habe ich nic ([Bericht](docs/pruefberichte/20261202-144017-produktpruefer-a565d58edf8d165f5.md)) |
 | 2026-12-02 16:38 | ▶ | produktpruefer | Abnahme NR30 Verluste |
 | 2026-12-02 16:46 | ■ 🟡 | produktpruefer | AMPEL GELB. Die Rechnung und die Altstände sind in Ordnung. Zwei Anzeigefehler stehen aber noch offen. Der Info-Knopf in der Heizzentrale klappt von selbst wie ([Bericht](docs/pruefberichte/20261202-164602-produktpruefer-a09a8ee55f06e7d1f.md)) |
+| 2026-12-02 16:50 | ▶ | architekt | Architekt NR31 Heizzentrale Stufe 7/8 |
+| 2026-12-02 16:59 | ■ 🟢 | architekt | 🟢 GRÜN – NR31 (Heizzentrale Stufe 7 und 8) ist klein und lässt sich sicher bauen  ([Bericht](docs/pruefberichte/20261202-165950-architekt-a0c254beea622f1bc.md)) |

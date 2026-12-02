@@ -56,6 +56,7 @@ const RINGSCHLUSS = 'Diese Verbindung würde einen Ringschluss erzeugen. Baue di
 /** NR27: erste Zeile des Dorfs vor der Nordzone (die Karte vor NR27 begann hier). */
 const DORF_OBEN_Y = KARTE_OBEN_Y + KONSTANTEN.nord_zeilen;
 const HOECHSTE_STUFE = 'gehen nicht – die Heizzentrale hat schon die höchste Stufe';
+const HOECHSTZAHL = 'gehen nicht – das ist die Höchstzahl';
 const istHausOderGross = (o: Objekt): boolean => ['haus', 'gross'].includes(KATALOG[o.typ].kategorie);
 const brauchtFestenPlatz = (typ: TypId): boolean =>
   istLeitung(typ) || ['haus', 'gross', 'hindernis'].includes(KATALOG[typ].kategorie);
@@ -87,7 +88,7 @@ export class Spiel {
   private erreicht: Set<number>;
   constructor(stand: Spielstand, private readonly uhr: () => number) {
     this.stand = stand;
-    if (this.hzStufe >= KONSTANTEN.heizzentrale_hoechststufe) neubaugebietAnlegen(stand, stand.zuletzt_ms);
+    if (this.hzStufe >= KONSTANTEN.neubaugebiet_ab_hz_stufe) neubaugebietAnlegen(stand, stand.zuletzt_ms);
     this.anfragenPruefen();
     this.neuBerechnen();
     // Beim Laden nur merken, nichts melden: sonst kündigt jedes Laden alle erreichten Häuser neu an.
@@ -435,7 +436,13 @@ export class Spiel {
       ? this.stand.innen.filter((k) => k.typ === t).length
       : this.stand.objekte.filter((o) => o.typ === t && !o.landschaft && !o.bestand).length;
   }
-  grenze(t: TypId): number { return KATALOG[t].grenze ? KATALOG[t].grenze![Math.min(this.hzStufe, KATALOG[t].grenze!.length) - 1] : 0; }
+  grenze(t: TypId): number { return this.grenzeBei(t, this.hzStufe); }
+  private grenzeBei(t: TypId, stufe: number): number { return KATALOG[t].grenze ? KATALOG[t].grenze![Math.min(stufe, KATALOG[t].grenze!.length) - 1] : 0; }
+  /** NR31: Kleinste Heizzentralen-Stufe über der jetzigen, ab der die Stückzahl-Grenze von `t` steigt; `null`, wenn sie nie mehr steigt. */
+  grenzeSteigtAb(t: TypId): number | null {
+    for (let s = this.hzStufe + 1; s <= KONSTANTEN.heizzentrale_hoechststufe; s++) if (this.grenzeBei(t, s) > this.grenze(t)) return s;
+    return null;
+  }
   leitungsanzahl(): number { return this.stand.objekte.filter((o) => istLeitung(o.typ)).length; }
   monteure(): number { return this.anzahl('huette'); }
   istNeubau(o: Objekt): boolean {
@@ -621,8 +628,8 @@ export class Spiel {
     if (istLeitung(t) && this.istFluss(x, y) && !freigeschaltet(this.stand, 'spuelbohrung')) return this.nein(this.flussGesperrt());
     if (istLeitung(t)) {
       if (this.leitungsanzahl() >= this.grenze(t))
-        return this.nein(!this.grenze(t) ? `${D.name} ab Heizzentrale Stufe 2` : this.hoechststufe ? `Mehr Leitungen ${HOECHSTE_STUFE}` : 'Mehr Leitungen ab der nächsten Heizzentralen-Stufe');
-    } else if (this.anzahl(t) >= this.grenze(t)) return this.nein(this.hoechststufe ? `Mehr ${D.name} ${HOECHSTE_STUFE}` : `Mehr ${D.name} ab der nächsten Heizzentralen-Stufe`);
+        return this.nein(!this.grenze(t) ? `${D.name} ab Heizzentrale Stufe 2` : `Mehr Leitungen ${this.grenzeText(t)}`);
+    } else if (this.anzahl(t) >= this.grenze(t)) return this.nein(`Mehr ${D.name} ${this.grenzeText(t)}`);
     if (istLeitung(t)) {
       // A41: Leitungen entstehen nur in einem Bauabschnitt, bezahlt wird erst bei der Materialbestellung.
       if (this.stand.abschnitt?.phase !== 'offen') return this.nein(this.stand.abschnitt ? 'Der Bauabschnitt ist gerade nicht zum Einzeichnen offen' : `Leitungen entstehen in Bauabschnitten – erst mit ${ABSCHNITT_HELFER.planung} einen Abschnitt planen`);
@@ -1586,6 +1593,12 @@ export class Spiel {
     const a = nordText('WISSEN_A'), b = nordText('WISSEN_B');
     if (a !== null && b !== null) this.sagt(ABSCHNITT_HELFER.planung, `${a} ${b}`);
   }
+  /** NR31: Satzende für „Grenze erreicht“: Höchststufe, Höchstzahl (steigt nie mehr) oder ab welcher Stufe es mehr gibt. */
+  private grenzeText(t: TypId): string {
+    const s = this.grenzeSteigtAb(t);
+    if (s === null) return this.hoechststufe ? HOECHSTE_STUFE : HOECHSTZAHL;
+    return s === this.hzStufe + 1 ? 'ab der nächsten Heizzentralen-Stufe' : `ab Heizzentrale Stufe ${s}`;
+  }
   private get hoechststufe(): boolean { return this.hzStufe >= KONSTANTEN.heizzentrale_hoechststufe; }
   private flussGesperrt(): string { return `Über den Fluss geht es erst mit Spülbohrung – ${sperrgrund(this.stand, 'spuelbohrung')}`; }
   /** A88/F2: Haus mit gültiger offener Anfrage; ein unbekannter Wert (z. B. aus einem veränderten Spielstand) wird dabei gelöscht. */
@@ -1725,7 +1738,7 @@ export class Spiel {
         delete e.foerderung_eur; s.erledigt.funded = true;
       } else this.hinweis(`${name}${KATALOG[e.typ].kategorie === 'innen' ? ' · ' + KATALOG[e.typ].leistung_kw![e.stufe - 1] + ' kW' : hatStufen(e.typ) ? ' Stufe ' + e.stufe : ''} fertig!`);
       if (istObjekt && e.typ === 'hz') {
-        if (e.stufe >= KONSTANTEN.heizzentrale_hoechststufe && !s.neubaugebiet) {
+        if (e.stufe >= KONSTANTEN.neubaugebiet_ab_hz_stufe && !s.neubaugebiet) {
           neubaugebietAnlegen(s, t);
           this.strassenSet = undefined;
           this.flussSet = undefined;

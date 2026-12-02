@@ -73,10 +73,11 @@ export interface Definition {
 export const KATALOG: Record<TypId, Definition> = {
   hz: {
     name: 'Heizzentrale', groesse: 2, kategorie: 'dorf' /* wird speziell behandelt */,
-    grenze: [1, 1, 1, 1, 1, 1],
-    kosten_eur: [0, 200, 3500, 9000, 20000, 25000],
-    bauzeit_s: [0, 30, 90, 240, 480, 600],
-    plaetze: [2, 3, 4, 5, 6, 8],
+    grenze: [1, 1, 1, 1, 1, 1, 1, 1],
+    // NR31 PLATZHALTER Stufe 7 und 8: Spielwerte, Simon 2026-12-02 bestätigt, kann ändern
+    kosten_eur: [0, 200, 3500, 9000, 20000, 25000, 40000, 60000],
+    bauzeit_s: [0, 30, 90, 240, 480, 600, 800, 1000],
+    plaetze: [2, 3, 4, 5, 6, 8, 10, 12],
     beschreibung:
       'Dein Heizhaus. Drinnen stehen die Wärmequellen; die Stufe bestimmt, wie viele hineinpassen und wie groß sie sein dürfen. Ab Stufe 3 wird es auf 3×3 Felder vergrößert.',
   },
@@ -344,7 +345,10 @@ export const KONSTANTEN = {
   querung_eur_je_feld: 45000,
   /** NR27 PLATZHALTER: Zuschlag auf die Abschnitts-Bauzeit – Prüfung und Bau, vereinfacht zusammengelegt; Spielwert ohne Beleg */
   querung_bau_s: 1440,
-  heizzentrale_hoechststufe: 6,
+  /** NR31: höchste Heizzentralen-Stufe (vorher 6). */
+  heizzentrale_hoechststufe: 8,
+  /** NR31: ab dieser Stufe entsteht das Neubaugebiet Süd – getrennt von der Höchststufe, damit Altstände gleich bleiben (AE-NR31-1). */
+  neubaugebiet_ab_hz_stufe: 6,
   /** Grundkapazität der Kasse in € (ohne Abrechnungsbüro) */
   grundkasse_eur: 150000,
   /** Anteil der Baukosten, der bei bewilligter Förderung zurückfließt */
@@ -488,10 +492,13 @@ export const HZ_ZIELE: ReadonlyArray<{ stufe: number; anschluesse: number; absat
   { stufe: 4, anschluesse: 8, absatz_kw: 140, spreizung_k: 25 },
   { stufe: 5, anschluesse: 11, absatz_kw: 200, spreizung_k: 30 },
   { stufe: 6, anschluesse: 15, absatz_kw: 270, spreizung_k: 30 },
+  // NR31 PLATZHALTER: Spielwerte, Simon 2026-12-02 bestätigt, kann ändern
+  { stufe: 7, anschluesse: 19, absatz_kw: 350, spreizung_k: 30 },
+  { stufe: 8, anschluesse: 24, absatz_kw: 450, spreizung_k: 30 },
 ];
 
 /** PV auf dem Dach der Heizzentrale (A36, Simon: PV gehört an die Heizzentrale, nicht an einzelne Häuser): Leistung in kWp je Heizzentralen-Stufe und Preis je kWp in € (Spielwerte). */
-export const DACH_PV = { kw_je_stufe: [10, 15, 25, 40, 60, 75] as ReadonlyArray<number>, eur_je_kw: 1100 };
+export const DACH_PV = { kw_je_stufe: [10, 15, 25, 40, 60, 75, 75, 75] as ReadonlyArray<number>, eur_je_kw: 1100 };
 
 export const LEITUNGEN: ReadonlyArray<TypId> = ['d25', 'd32', 'd40', 'd50', 'd63', 'd75', 'd90', 'd110', 'd125', 'd140', 'd160'];
 // Bereits installierte Kessel bleiben in alten Spielständen nutzbar.
