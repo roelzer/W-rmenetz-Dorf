@@ -53,9 +53,9 @@ function dorf(typ: 'd25' | 'd32' = 'd25', verlust_kw = 0.383625): { s: Spiel; z:
 }
 
 /** Blatt eines Objekts mit der echten Kontextkarte auf der DOM-Nachbildung (Muster tests/hilfen/kontext-attrappe.ts). */
-async function blatt(s: Spiel, o: Objekt): Promise<El> {
+async function blatt(s: Spiel, o: Objekt, frisch = true): Promise<El> {
   const dom = domAttrappe();
-  vi.resetModules();
+  if (frisch) vi.resetModules(); // false: dasselbe geladene Modul (Zustand zwischen zwei Aufbauten des Blatts)
   vi.stubGlobal('document', dom.doc); vi.stubGlobal('DOMParser', dom.Parser);
   vi.stubGlobal('HTMLElement', El); vi.stubGlobal('HTMLButtonElement', El);
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
@@ -188,6 +188,25 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
     const geplant = leitungBei(s, 9, 11);
     expect(geplant.geplant).toBe(true);
     expect(verlustZeilen(await blatt(s, geplant))).toEqual([]);
+  });
+
+  it('test_nr30_hz_hinweis_bleibt_offen: die Heizzentrale baut ihr Blatt neu auf – ein geöffneter Hinweis bleibt offen (Abnahme B1)', async () => {
+    const { s } = dorf();
+    const c = await blatt(s, hz(s));
+    c.querySelectorAll('[data-ziel="verlust_info"]')[0].click();
+    expect(norm(sichtbarerText(c))).toContain(HINWEIS_1);
+    const neu = await blatt(s, hz(s), false);
+    expect(norm(sichtbarerText(neu)), 'nach dem Neuaufbau noch offen').toContain(HINWEIS_1);
+    neu.querySelectorAll('[data-ziel="verlust_info"]')[0].click();
+    expect(norm(sichtbarerText(await blatt(s, hz(s), false)))).not.toContain(HINWEIS_1);
+  });
+
+  it('test_nr30_hz_ohne_warmen_kunden_kein_100_prozent: kein Kunde warm → keine Prozentzeile, nur die Leistung (Abnahme B2)', async () => {
+    const { s } = dorf();
+    s.netz = { ...s.netz, warm: new Set<number>() };
+    const c = await blatt(s, hz(s));
+    const zeilen = verlustZeilen(c);
+    expect(zeilen.every(([, w]) => !w.includes('%')), JSON.stringify(zeilen)).toBe(true);
   });
 
   it('test_nr30_geplant_ist_keine_altleitung: geplante Leitung im offenen Abschnitt macht den Hinweis nicht zur Altleitungs-Fassung', async () => {

@@ -30,12 +30,16 @@ const QUELLEN: TypId[] = ['kessel', 'pellet', 'gas', 'bhkw', 'wpg', 'ptk', 'pv',
  * NR30 (DESIGN 16.7): Verlustzeile mit Info-Knopf; der Hinweis klappt unter der Zeile auf. Bei 0 keine Zeile – „0 %“ würde
  * bei Altleitungen ohne Verlustmerkmal fachlich falsch behaupten, sie verlören nichts. Die Freigabe prüft der Aufrufer.
  */
+/** Offene Hinweise überleben das Neuaufbauen des Blatts (die Heizzentrale baut sich laufend neu auf); Schlüssel = Zeilen-ID. */
+const hinweisOffen = new Set<string>();
 function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte, zusatz?: VerlustWerte): HTMLElement[] {
   if (!((werte.pct ?? werte.kw ?? 0) > 0)) return [];
   const alt = sp.stand.objekte.some((l) => istLeitung(l.typ) && !l.geplant && l.mit_verlust !== true);
   const hinweis = h('p', { class: 'gedaempft', hidden: true }, verlustText('HINWEIS_VEREINFACHT', { alt }));
-  const info: HTMLButtonElement = h('button', { type: 'button', class: 'info-knopf', 'aria-label': `Info: ${verlustText(id)}`, 'aria-expanded': 'false', 'data-ziel': 'verlust_info', onclick: () => {
+  hinweis.hidden = !hinweisOffen.has(id);
+  const info: HTMLButtonElement = h('button', { type: 'button', class: 'info-knopf', 'aria-label': `Info: ${verlustText(id)}`, 'aria-expanded': String(hinweisOffen.has(id)), 'data-ziel': 'verlust_info', onclick: () => {
     hinweis.hidden = !hinweis.hidden;
+    if (hinweis.hidden) hinweisOffen.delete(id); else hinweisOffen.add(id);
     info.setAttribute('aria-expanded', String(!hinweis.hidden));
   } }, symbol('frage'));
   // Geschützte Leerzeichen: „unter 1 kW“ darf auf 667 px nicht über zwei Zeilen brechen
@@ -48,7 +52,8 @@ function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte, zusatz?
 /** Heizzentrale: eine Zeile, Jahresanteil (%) oben, Leistung (kW) gedämpft darunter; ohne Prozent nur die kW. */
 function hzVerlustZeile(sp: Spiel): HTMLElement[] {
   const kw = verlustLeistung_kw(sp.netz), pct = verlustAnteile(sp.netz, sp.stand.objekte).netz_pct;
-  return pct > 0 ? verlustZeile(sp, 'NETZ', { pct }, kw > 0 ? { kw } : undefined) : verlustZeile(sp, 'NETZ_KW', { kw });
+  // Ohne warmen Kunden wäre der Anteil 100 % (nichts verkauft): irreführend, dann nur die Leistung
+  return pct > 0 && sp.netz.warm.size > 0 ? verlustZeile(sp, 'NETZ', { pct }, kw > 0 ? { kw } : undefined) : verlustZeile(sp, 'NETZ_KW', { kw });
 }
 
 /** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
