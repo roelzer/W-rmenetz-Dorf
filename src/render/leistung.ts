@@ -21,7 +21,7 @@ export function schildVerdeckt(gelegt: ReadonlyArray<SchildRechteck>, x: number,
  * waagrecht (Bildschirmkoordinaten). Kein Weichzeichner (NR12 R2): der „weiche Schatten“ ist eine um 1 px versetzte Fläche.
  * Gibt die gelegten Schilder zurück – ein Haus-kW-Schild, das eines davon berührt, entfällt (szene.ts).
  */
-export function zeichneLeistungSchilder(m: Maler, k: Kamera, s: Szene, marken: ReadonlyArray<SchildRechteck>): SchildRechteck[] {
+export function zeichneLeistungSchilder(m: Maler, k: Kamera, s: Szene, marken: ReadonlyArray<SchildRechteck>, sperren: ReadonlyArray<SchildRechteck> = []): SchildRechteck[] {
   const gelegt: SchildRechteck[] = [];
   if (!s.leistung_schilder?.length || k.tw < L.ab_kachel_px) return gelegt;
   const { X } = m, platz = [...marken];
@@ -32,9 +32,18 @@ export function zeichneLeistungSchilder(m: Maler, k: Kamera, s: Szene, marken: R
     X.font = fett; const wa = X.measureText(a).width;
     X.font = halb; const wb = b ? X.measureText(b).width : 0;
     const fahne = sch.typ ? L.fahne_px : 0;
-    const [cx, cy] = k.mitte(sch.x, sch.y);
-    const w = fahne + 2 * L.innen_px + wa + wb, h = L.hoehe_px, x = cx - w / 2, y = cy - h / 2 + L.versatz_y_px;
-    if (schildVerdeckt(platz, x, y, w, h)) continue;
+    const w = fahne + 2 * L.innen_px + wa + wb, h = L.hoehe_px;
+    // T1: Mitte des Stücks, sonst die nächsten Felder desselben Stücks; Blasen und Warndreiecke dürfen die Zahl nicht verdecken
+    const mitteXY: [number, number] = k.mitte(sch.x, sch.y);
+    const kandidaten = [[sch.x, sch.y], ...(sch.felder ?? []).map((f) => [f.x, f.y]).filter(([fx, fy]) => fx !== sch.x || fy !== sch.y)
+      .sort((p, q) => Math.hypot(...k.mitte(p[0], p[1]).map((v, i) => v - mitteXY[i]) as [number, number]) - Math.hypot(...k.mitte(q[0], q[1]).map((v, i) => v - mitteXY[i]) as [number, number]))];
+    let ort: { x: number; y: number } | null = null;
+    for (const [fx, fy] of kandidaten) {
+      const [cx, cy] = k.mitte(fx, fy), x = cx - w / 2, y = cy - h / 2 + L.versatz_y_px;
+      if (!schildVerdeckt(platz, x, y, w, h) && !schildVerdeckt(sperren, x, y, w, h)) { ort = { x, y }; break; }
+    }
+    if (!ort) continue;
+    const { x, y } = ort;
     const r: SchildRechteck = { x, y, w, h };
     platz.push(r); gelegt.push(r);
     m.rundRechteck(x, y + 1, w, h, L.radius_px); X.fillStyle = L.schatten; X.fill();

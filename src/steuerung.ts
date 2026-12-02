@@ -874,7 +874,7 @@ export class Steuerung implements Ui {
     if (!liste) {
       liste = trassenStuecke(netz).sort((a, b) => b.last_kw - a.last_kw).map((t) => {
         const [x, y] = feldVon(t.mitte);
-        return { x, y, typ: t.typ, text: `${zahl(t.last_kw)} / ${zahl(t.moeglich_kw)} kW` };
+        return { x, y, typ: t.typ, text: `${zahl(t.last_kw)} / ${zahl(t.moeglich_kw)} kW`, felder: t.felder.map((f) => { const [fx, fy] = feldVon(f); return { x: fx, y: fy }; }) };
       });
       this.schilder.set(netz, liste);
     }

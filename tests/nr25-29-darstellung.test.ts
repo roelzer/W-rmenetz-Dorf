@@ -162,6 +162,19 @@ describe('NR25 Leistungsschilder (render/leistung.ts, DESIGN 16.3)', () => {
     expect(zeichneLeistungSchilder(m, kamera(), s, [marke]).map((r) => r.x)).toEqual([320 - 38]);
   });
 
+  it('test_nr25_t1_ausweichen: Blase auf der Mitte → Schild wandert auf das nächste freie Feld des Stücks; alles gesperrt → entfällt', () => {
+    // Stück (4|5)…(6|5), Mitte (5|5) bei kamera() = (320|160)? Von Hand: Feldmitte x = 64·fx, y = 32·fy (siehe Test oben: (5|5) → 320|160)
+    const s = szene({ leistung_schilder: [{ x: 5, y: 5, text: '30 / 40 kW', typ: 'd40' as TypId, felder: [{ x: 4, y: 5 }, { x: 5, y: 5 }, { x: 6, y: 5 }] }] });
+    const blase: SchildRechteck = { x: 320 - 20, y: 160 - 20, w: 40, h: 40 };
+    const { m } = aufnahme();
+    const r = zeichneLeistungSchilder(m, kamera(), s, [], [blase]);
+    expect(r).toHaveLength(1);
+    expect(r[0].x + r[0].w / 2, 'Schild nicht mehr auf der Mitte').not.toBe(320);
+    expect(Math.abs(r[0].x + r[0].w / 2 - 320), 'genau ein Feld daneben').toBe(64);
+    const alles: SchildRechteck[] = [{ x: 0, y: 0, w: 2000, h: 2000 }];
+    expect(zeichneLeistungSchilder(aufnahme().m, kamera(), s, [], alles)).toEqual([]);
+  });
+
   it('schildVerdeckt: Haus-Schild entfällt bei Berührung mit Lücke 4 px; genau 4 px Abstand berührt, 4,5 px nicht', () => {
     const t: SchildRechteck[] = [{ x: 100, y: 100, w: 50, h: 18 }];
     expect(schildVerdeckt(t, 154, 100, 20, 18)).toBe(true);
