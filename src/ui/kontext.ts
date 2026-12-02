@@ -260,8 +260,8 @@ export class Kontext {
     if (!D.kosten_eur || !D.bauzeit_s) return;
     if (o.stufe >= sp.maxStufe(o)) {
       // gesperrt: deaktivierter Knopf mit Grund statt grauem Text an Knopfstelle (DESIGN.md 12.13 Punkt 5)
-      c.append(o.stufe >= KONSTANTEN.hoechststufe ? h('p', { class: 'gedaempft' }, 'Höchste Stufe erreicht.')
-        : h('div', { class: 'knopfreihe' }, knopf(`Stufe ${o.stufe + 1}`, () => undefined, '', { sperre: hzStufeSperre(o.stufe + 1, false) })));
+      if (o.stufe < KONSTANTEN.hoechststufe) c.append(h('div', { class: 'knopfreihe' }, knopf(`Stufe ${o.stufe + 1}`, () => undefined, '', { sperre: hzStufeSperre(o.stufe + 1, false) })));
+      else if (o.typ !== 'hz') c.append(h('p', { class: 'gedaempft' }, 'Höchste Stufe erreicht.')); // HZ: Hinweis steht schon im Zielkasten
       return;
     }
     const k = D.kosten_eur[o.stufe], zeit = D.bauzeit_s[o.stufe];
@@ -668,7 +668,7 @@ export class Kontext {
     });
     if (s.innen.length === 1 && !s.tutorial) k.append(h('p', { class: 'gedaempft' }, 'Beim Verkauf der letzten Anlage fällt ihre Wärmeleistung weg, bis Ersatz läuft.'));
     if (s.innen.length < plaetze) k.append(h('div', { class: 'knopfreihe' }, knopf('Wärmeerzeuger kaufen', () => this.ui.katalog('innen'), 'los')));
-    else k.append(h('p', { class: 'gedaempft' }, 'Kein Platz mehr im Heizhaus – baue erst die Heizzentrale aus.'));
+    else k.append(h('p', { class: 'gedaempft' }, o.stufe >= KONSTANTEN.heizzentrale_hoechststufe ? `Alle ${plaetze} Plätze belegt – verkaufe eine Anlage, um eine andere einzubauen.` : 'Kein Platz mehr im Heizhaus – baue erst die Heizzentrale aus.'));
     const sperreVorlauf = sp.sperrgrund('vorlauf'); // A88: gesperrt = Stepper deaktiviert, Grund darunter
     // DESIGN.md 12.20 R1/R2: Die Stufe geht vor dem Rand des Reglers (Regel 4)
     const vlStufe = sperreVorlauf ? stufenHinweis('vorlauf', `Den ${merkmalName('vorlauf')}`) : null;

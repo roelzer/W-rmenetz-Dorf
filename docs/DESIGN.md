@@ -2107,3 +2107,9 @@ Ab Stufe 4 (drei Reihen Farbknöpfe) ist „T-Stück mit Vorsehung“ in der Zei
 | Kennzeile | `ui/hud.ts`, `stil.css` | leer/normal/zu dünn/ab Stufe, ausblenden bei Meldung |
 | Meldung | `ui/toast.ts` (Bitte: in Dateiliste) | freie Fläche ab x 72 bei Zeichenleiste |
 Prüfung (Designer, `treue`): Fotos 844×390 und 667×375 je Zustand oben, einmal mit `reducedMotion`, plus Zoom 2,2 und gedrehte Kamera.
+
+## 17 Heizzentrale Stufe 7 und 8 (NR31, Nachtrag Designer 2026-12-02)
+- **Schornsteine:** höchstens 6 sichtbar, alle innerhalb der hinteren Dachkante (zwischen linker Ecke und hinterer Ecke des Dachs). Ab 7 Kesseln/Pellet/Gas bleibt es bei 6 Schornsteinen; Rauch nur an sichtbaren Schornsteinen. Kein Schornstein steht neben dem Gebäude in der Luft.
+- **Sterne:** alle Sterne liegen auf der linken sichtbaren Wand, mit Abstand zur vorderen Ecke (mindestens ein Sterndurchmesser). Bei 7–8 Sternen enger setzen (Schritt ≈ 0,62·tw ÷ Stufe statt 0,1·tw).
+- **Plätze voll auf der Höchststufe:** nicht „baue erst die Heizzentrale aus“, sondern „Alle 12 Plätze belegt – verkaufe eine Anlage, um eine andere einzubauen.“
+- **Höchststufe im Blatt:** „Höchste Stufe erreicht.“ nur einmal (oben im Ausbau-Kasten), unten keine zweite Zeile.

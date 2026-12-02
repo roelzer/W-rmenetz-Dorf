@@ -931,3 +931,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 16:46 | ■ 🟡 | produktpruefer | AMPEL GELB. Die Rechnung und die Altstände sind in Ordnung. Zwei Anzeigefehler stehen aber noch offen. Der Info-Knopf in der Heizzentrale klappt von selbst wie ([Bericht](docs/pruefberichte/20261202-164602-produktpruefer-a09a8ee55f06e7d1f.md)) |
 | 2026-12-02 16:50 | ▶ | architekt | Architekt NR31 Heizzentrale Stufe 7/8 |
 | 2026-12-02 16:59 | ■ 🟢 | architekt | 🟢 GRÜN – NR31 (Heizzentrale Stufe 7 und 8) ist klein und lässt sich sicher bauen  ([Bericht](docs/pruefberichte/20261202-165950-architekt-a0c254beea622f1bc.md)) |
+| 2026-12-02 17:04 | ▶ | designer | Designer Heizhaus Stufe 7/8 |
+| 2026-12-02 17:11 | ■ 🟡 | designer | 🟡 **Gelb: NR31 funktioniert, aber es gibt zwei Mängel der Schwere 3, die vor dem Abschluss behoben werden sollten.**  ([Bericht](docs/pruefberichte/20261202-171140-designer-a069b9781736ba196.md)) |

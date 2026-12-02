@@ -98,3 +98,14 @@ describe('NR31 Meldung bei voller Grenze', () => {
     expect(sp.platzieren('baum', 10, 1).hinweis).toBe(ab === 2 ? 'Mehr Baum ab der nächsten Heizzentralen-Stufe' : `Mehr Baum ab Heizzentrale Stufe ${ab}`);
   });
 });
+
+describe('NR31 Designer-Mängel Heizhaus', () => {
+  it('test_nr31_designer_texte_und_grenzen: Quelltext begrenzt Schlote auf 6, Sterne eng, kein doppeltes „Höchste Stufe“ für HZ, Text bei Stufe 8', async () => {
+    const { readFileSync } = await import('node:fs');
+    const geb = readFileSync('src/render/gebaeude.ts', 'utf8'), kon = readFileSync('src/ui/kontext.ts', 'utf8');
+    expect(geb).toContain('Math.min(nk, 6)');
+    expect(geb).toContain('Math.min(0.1, 0.62 / Math.max(1, lv))');
+    expect(kon).toContain("o.typ !== 'hz'");
+    expect(kon).toContain('verkaufe eine Anlage, um eine andere einzubauen');
+  });
+});
