@@ -925,3 +925,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 14:01 | ▶ | designer | Designer Treue-Prüfung NR25/29/30 |
 | 2026-12-02 14:17 | ■ 🟡 | designer | GELB – NR25, NR29 und NR30 sind so gebaut wie entworfen. Ich habe 5 Mängel gefunden, keiner blockiert. Den Code habe ich nicht angefasst.  ([Bericht](docs/pruefberichte/20261202-141758-designer-abd42503a5a87a990.md)) |
 | 2026-12-02 14:32 | ▶ | produktpruefer | Produktprüfer NR25/29/30 |
+| 2026-12-02 14:40 | ■ 🟡 | produktpruefer | **Ampel: 🟡 gelb.** NR25, NR29 und der Bahn-Fix laufen, mit kleinen Mängeln. NR30 habe ich nicht abgenommen: die Prüfung mit gesetztem Schalter habe ich nic ([Bericht](docs/pruefberichte/20261202-144000-produktpruefer-a565d58edf8d165f5.md)) |
+| 2026-12-02 14:40 | ■ 🟡 | produktpruefer | **Ampel: 🟡 gelb.** NR25, NR29 und der Bahn-Fix laufen, mit kleinen Mängeln. NR30 habe ich nicht abgenommen: die Prüfung mit gesetztem Schalter habe ich nic ([Bericht](docs/pruefberichte/20261202-144017-produktpruefer-a565d58edf8d165f5.md)) |
