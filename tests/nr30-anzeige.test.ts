@@ -108,7 +108,7 @@ describe('NR30 P5 Texte (verlust-texte.ts, V1–V8)', () => {
 
   it('test_nr30_texte_ohne_verbotene_aussagen: keine Aussage aus Gegenprüfung 6 und V8', () => {
     const alle = [
-      ...(['HAUS', 'STUECK', 'NETZ', 'NETZ_KW', 'HINWEIS_VEREINFACHT'] as const).flatMap((id) => [verlustText(id), verlustText(id, { pct: 5, kw: 5, alt: true })]),
+      ...(['HAUS', 'STUECK', 'NETZ', 'NETZ_KW', 'HINWEIS_VEREINFACHT'] as const).flatMap((id) => [verlustText(id), verlustText(id, { pct: 5, alt: true })]),
     ].join(' | ');
     for (const verboten of [/unabh[äa]ngig/i, /je 100\s?m/i, /€/, /verstärkt/i, /mal mehr/i, /x-mal/i, /Doppelrohr/i, /Davon/i, /teurer/i]) {
       expect(alle, `verboten: ${verboten}`).not.toMatch(verboten);
@@ -186,6 +186,17 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
     const geplant = leitungBei(s, 9, 11);
     expect(geplant.geplant).toBe(true);
     expect(verlustZeilen(await blatt(s, geplant))).toEqual([]);
+  });
+
+  it('test_nr30_geplant_ist_keine_altleitung: geplante Leitung im offenen Abschnitt macht den Hinweis nicht zur Altleitungs-Fassung', async () => {
+    const { s, z, haus } = dorf();
+    expect(abschnittOeffnen(s, z)).toBe(true);
+    expect(s.platzieren('d25', 9, 11).ok).toBe(true);
+    expect(leitungBei(s, 9, 11).geplant).toBe(true);
+    const c = await blatt(s, haus);
+    c.querySelectorAll('[data-ziel="verlust_info"]')[0].click();
+    expect(norm(sichtbarerText(c))).toContain(HINWEIS_1);
+    expect(norm(sichtbarerText(c))).not.toContain(HINWEIS_2);
   });
 
   // Hand: 32er-Weg (die 25er schafft nur 15 kW, zwei Häuser brauchen 20 kW): je Feld 0,1599 × 55 × 10 / 1000 = 0,087945 kW,

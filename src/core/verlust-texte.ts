@@ -17,10 +17,10 @@ const TEXTE = {
 } as const satisfies Record<string, { text: string; fach: true }>;
 
 export type VerlustTextId = 'HAUS' | 'STUECK' | 'NETZ' | 'NETZ_KW' | 'HINWEIS_VEREINFACHT';
-export interface VerlustWerte { pct?: number; kw?: number; /** Netz enthält Leitungen ohne Verlustmerkmal (V6). */ alt?: boolean }
+export type VerlustWerte = ({ pct: number; kw?: undefined } | { kw: number; pct?: undefined } | { pct?: undefined; kw?: undefined }) & { /** Netz enthält Leitungen ohne Verlustmerkmal (V6). */ alt?: boolean };
 
 /**
- * Wert einer Verlustzeile (N5, V5): über 0 und unter 0,5 „unter 1 %“ bzw. „unter 1 kW“, sonst ganzzahlig gerundet mit
+ * Wert einer Verlustzeile (N5, V5): bis unter 0,5 (auch 0; die Aufrufer zeigen bei 0 keine Zeile) „unter 1 %“ bzw. „unter 1 kW“, sonst ganzzahlig gerundet mit
  * Tausenderpunkt – dieselbe Rundung wie `zahl()` in ui/dom.ts, die der Kern nicht importieren darf. Nie gekappt (V1).
  */
 export function verlustWert(werte: VerlustWerte): string {

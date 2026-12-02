@@ -26,7 +26,6 @@ import { zeitText } from '../render/gebaeude';
 
 const QUELLEN: TypId[] = ['kessel', 'pellet', 'gas', 'bhkw', 'wpg', 'ptk', 'pv', 'puffer', 'solar', 'sonde'];
 
-/** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
 /**
  * NR30 (DESIGN 16.7): Verlustzeile mit Info-Knopf; der Hinweis klappt unter der Zeile auf. Bei 0 keine Zeile – „0 %“ würde
  * bei Altleitungen ohne Verlustmerkmal fachlich falsch behaupten, sie verlören nichts. Die Freigabe prüft der Aufrufer.
@@ -43,6 +42,7 @@ function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte): HTMLEl
   return [zeile(h('span', {}, verlustText(id), info), verlustWert(werte).replace(/ /g, '\u00a0')), hinweis];
 }
 
+/** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
 export function anfrageKasten(sp: Spiel, o: Objekt, nachAktion: () => void): HTMLDivElement | null {
   if (o.anfrage !== 'vollversorgung' && o.anfrage !== 'aufstockung') return null;
   const vorher_kw = bedarfKw(o), nachher_kw = sp.anfrageBedarf_kw(o), st = stationHolen(o.station);

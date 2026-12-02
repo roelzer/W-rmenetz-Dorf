@@ -920,3 +920,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 13:46 | ▶ | reviewer | Review P4b Karte |
 | 2026-12-02 13:47 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN**  ([Bericht](docs/pruefberichte/20261202-134754-entwickler-a8a326934ba7d64bc.md)) |
 | 2026-12-02 13:48 | ▶ | reviewer | Review P5 Verlust-Anzeige |
+| 2026-12-02 13:55 | ■ 🟡 | reviewer | Ampel: GELB – freigegeben mit kleinen Punkten (in deiner Zweiteilung: GRÜN, nichts blockiert den Merge)  ([Bericht](docs/pruefberichte/20261202-135505-reviewer-aaea9b64f87a0667a.md)) |
