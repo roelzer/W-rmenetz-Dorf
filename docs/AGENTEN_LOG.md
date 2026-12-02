@@ -918,3 +918,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 13:28 | ▶ | entwickler | Entwickler P5 Verlust-Anzeige |
 | 2026-12-02 13:46 | ■ 🟡 | entwickler | 🟡 **FERTIG_MIT_BEDENKEN.** Der Bau steht und ist getestet. Bedenken gibt es zu zwei Abweichungen vom Auftrag (Punkte 1 und 2 unter „Bedenken“) und zu ein ([Bericht](docs/pruefberichte/20261202-134640-entwickler-a417d97ae82941100.md)) |
 | 2026-12-02 13:46 | ▶ | reviewer | Review P4b Karte |
+| 2026-12-02 13:47 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN**  ([Bericht](docs/pruefberichte/20261202-134754-entwickler-a8a326934ba7d64bc.md)) |
+| 2026-12-02 13:48 | ▶ | reviewer | Review P5 Verlust-Anzeige |
