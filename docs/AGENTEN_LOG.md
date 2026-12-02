@@ -921,3 +921,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 13:47 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN**  ([Bericht](docs/pruefberichte/20261202-134754-entwickler-a8a326934ba7d64bc.md)) |
 | 2026-12-02 13:48 | ▶ | reviewer | Review P5 Verlust-Anzeige |
 | 2026-12-02 13:55 | ■ 🟡 | reviewer | Ampel: GELB – freigegeben mit kleinen Punkten (in deiner Zweiteilung: GRÜN, nichts blockiert den Merge)  ([Bericht](docs/pruefberichte/20261202-135505-reviewer-aaea9b64f87a0667a.md)) |
+| 2026-12-02 13:57 | ■ 🔴 | reviewer | 🔴 **ROT – eine kleine Nachbesserung nötig.** Paket P4b (Bauvorschlag und Leistungsschilder auf der Karte) ist sauber gebaut und erfüllt den Plan. Ein Tes ([Bericht](docs/pruefberichte/20261202-135719-reviewer-a1ef647c5308b85c7.md)) |

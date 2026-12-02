@@ -532,7 +532,7 @@ export class Kontext {
       const info = bahnInfoKnopf(sp);
       if (info) c.append(kasten(nordHinweisText('KARTE_TITEL'), info));
     }
-    c.append(zeile('Last', `${zahl(last)} / ${kap} kW`), balken(kap ? last / kap : 0));
+    c.append(zeile('Last', `${zahl(last)} / ${zahl(kap)} kW`), balken(kap ? last / kap : 0));
     // Geplante und unverbundene Leitungen liegen in keinem Trassenstück und bekommen deshalb keine Verlustzeile.
     const trasse = VERLUST_FREIGEGEBEN ? trassenStuecke(n).find((t) => t.felder.includes(key)) : undefined;
     if (trasse) c.append(...verlustZeile(sp, 'STUECK', { pct: verlustAnteile(n, sp.stand.objekte).stueck_pct(trasse.felder) }));

@@ -414,7 +414,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   // nie in der zwischengespeicherten Bodenebene. Beim Planen müssen die Streifen (F3) über dem zweiten Durchgang liegen.
   const tutorial = tutorialLage(m, s);
   zeichneTutorialUnten(m, k, s, tutorial, !durchsicht);
-  const marken = zeichneVorschlag(m, k, s, rohrBreite); // NR29 (DESIGN 16.2): über den Leitungen, unter Gebäuden
+  const marken = zeichneVorschlag(m, k, s, rohrBreite); // NR29 (DESIGN 16.2): im Zeichenmodus liegen die Leitungen darüber (durchsicht), unter Gebäuden
 
   // Auswahlring
   const sel = s.auswahl_id != null ? s.objekte.find((o) => o.id === s.auswahl_id) : undefined;

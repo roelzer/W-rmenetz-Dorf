@@ -258,6 +258,10 @@ describe('NR25/NR29 Steuerung füllt die Szene', () => {
       expect(u.dom.html.querySelector('.vorschlag-kennzeile')?.hidden, 'Kennzeile weg').toBe(true);
       u.knoepfe().find((k) => k.isConnected && k.getAttribute('data-id') === 'radierer')!.click();
       expect(st(u).szene().bau_vorschlag, 'Radierer wieder aus').toBeDefined();
+      st(u).stempeln('d25', false, true);
+      expect(st(u).szene().bau_vorschlag, 'T-Stück-Modus').toBeUndefined();
+      st(u).stempeln('d25');
+      expect(st(u).szene().bau_vorschlag, 'T-Stück-Modus wieder aus').toBeDefined();
       u.knoepfe().find((k) => k.isConnected && k.getAttribute('aria-label') === 'Schließen')!.click();
       expect(st(u).szene().bau_vorschlag, 'Zeichenleiste zu → Vorschlag weg').toBeUndefined();
     }, { speicher: mitSchaltern({ vorschlag: true }) });
