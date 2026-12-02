@@ -914,3 +914,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:40 | ▶ | reviewer | Reviewer Paket P4a |
 | 2026-11-30 10:41 | ■  | reviewer | Ampel: GRÜN, freigegeben. Paket P3 (NR30, Wärmeverlust der Leitungen im Spielkern) kann gemergt werden.  ([Bericht](docs/pruefberichte/20261130-104110-reviewer-a901bc536d194687f.md)) |
 | 2026-11-30 10:49 | ■ 🟡 | reviewer | 🟡 **Teilpaket P4a (Schalter-Gruppe, Kennzeile, Meldefläche): freigegeben mit kleinen Punkten.** Ich habe keinen kritischen und keinen wichtigen Befund gefun ([Bericht](docs/pruefberichte/20261130-104913-reviewer-a929a864c86494c7d.md)) |
+| 2026-12-02 13:27 | ▶ | entwickler | Entwickler P4b Karte: Vorschlag, Schilder |
+| 2026-12-02 13:28 | ▶ | entwickler | Entwickler P5 Verlust-Anzeige |
