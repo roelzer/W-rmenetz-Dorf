@@ -6,7 +6,10 @@ import { WANDSTATION_TUTORIAL, type Spiel } from '../core/spiel';
 import { KEIN_FELD, feldVon } from '../core/feld';
 import type { Objekt } from '../core/typen';
 import type { Engstelle } from '../core/engstelle';
-import { leitungsLeistung, moeglichKw } from '../core/trassen';
+import { leitungsLeistung, moeglichKw, trassenStuecke } from '../core/trassen';
+import { VERLUST_FREIGEGEBEN } from '../core/verlust';
+import { verlustAnteile, verlustLeistung_kw } from '../core/verlust-anzeige';
+import { verlustText, verlustWert, type VerlustTextId, type VerlustWerte } from '../core/verlust-texte';
 import { balken, chip, knopf, kasten, sperrChip, sperrHinweis, stepper, symbol, zeile, type Sperre } from './bausteine';
 import { ANSCHLUSS_GEPLANT, OHNE_ABSCHNITT_HINWEIS_HAUS, OHNE_STATION, RAND, ZIELE_OFFEN, abschnittSperre, abschnittSperreKurz, baugebietSperre, ersteSperre, geldSperre, helferSperre, stufenHinweis, stufenSperre, vertragSperre } from './sperrtexte';
 import { blattOeffnen, type Blatt } from './blatt';
@@ -24,6 +27,22 @@ import { zeitText } from '../render/gebaeude';
 const QUELLEN: TypId[] = ['kessel', 'pellet', 'gas', 'bhkw', 'wpg', 'ptk', 'pv', 'puffer', 'solar', 'sonde'];
 
 /** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
+/**
+ * NR30 (DESIGN 16.7): Verlustzeile mit Info-Knopf; der Hinweis klappt unter der Zeile auf. Bei 0 keine Zeile – „0 %“ würde
+ * bei Altleitungen ohne Verlustmerkmal fachlich falsch behaupten, sie verlören nichts. Die Freigabe prüft der Aufrufer.
+ */
+function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte): HTMLElement[] {
+  if (!((werte.pct ?? werte.kw ?? 0) > 0)) return [];
+  const alt = sp.stand.objekte.some((l) => istLeitung(l.typ) && !l.geplant && l.mit_verlust !== true);
+  const hinweis = h('p', { class: 'gedaempft', hidden: true }, verlustText('HINWEIS_VEREINFACHT', { alt }));
+  const info: HTMLButtonElement = h('button', { type: 'button', class: 'info-knopf', 'aria-label': `Info: ${verlustText(id)}`, 'aria-expanded': 'false', 'data-ziel': 'verlust_info', onclick: () => {
+    hinweis.hidden = !hinweis.hidden;
+    info.setAttribute('aria-expanded', String(!hinweis.hidden));
+  } }, symbol('frage'));
+  // Geschützte Leerzeichen: „unter 1 kW“ darf auf 667 px nicht über zwei Zeilen brechen
+  return [zeile(h('span', {}, verlustText(id), info), verlustWert(werte).replace(/ /g, '\u00a0')), hinweis];
+}
+
 export function anfrageKasten(sp: Spiel, o: Objekt, nachAktion: () => void): HTMLDivElement | null {
   if (o.anfrage !== 'vollversorgung' && o.anfrage !== 'aufstockung') return null;
   const vorher_kw = bedarfKw(o), nachher_kw = sp.anfrageBedarf_kw(o), st = stationHolen(o.station);
@@ -250,7 +269,8 @@ export class Kontext {
     c.append(chips);
     const st = stationHolen(o.station);
     const vlh = o.hauspuffer ? VOLLLASTSTUNDEN.mit_puffer_h : VOLLLASTSTUNDEN.ohne_puffer_h;
-    c.append(zeile('Jahresverbrauch', `${zahl((D.verbrauch_kwh_a ?? 0) * nutzungsfaktor(o))} kWh`), zeile('Anschlussleistung', `${kw(bedarfKw(o))} kW (÷ ${zahl(vlh)} h)`), ...stationZeilen(st, o));
+    c.append(zeile('Jahresverbrauch', `${zahl((D.verbrauch_kwh_a ?? 0) * nutzungsfaktor(o))} kWh`), zeile('Anschlussleistung', `${kw(bedarfKw(o))} kW (÷ ${zahl(vlh)} h)`),
+      ...(VERLUST_FREIGEGEBEN ? verlustZeile(sp, 'HAUS', { pct: verlustAnteile(n, sp.stand.objekte).haus_pct.get(o.id) ?? 0 }) : []), ...stationZeilen(st, o));
     const anfrage = anfrageKasten(sp, o, () => this.ui.geaendert());
     if (anfrage) c.append(anfrage);
     if (istKunde(o) && an) this.rechnungBereich(c, o); // A81: nur angeschlossene Kunden bekommen eine Rechnung
@@ -513,6 +533,9 @@ export class Kontext {
       if (info) c.append(kasten(nordHinweisText('KARTE_TITEL'), info));
     }
     c.append(zeile('Last', `${zahl(last)} / ${kap} kW`), balken(kap ? last / kap : 0));
+    // Geplante und unverbundene Leitungen liegen in keinem Trassenstück und bekommen deshalb keine Verlustzeile.
+    const trasse = VERLUST_FREIGEGEBEN ? trassenStuecke(n).find((t) => t.felder.includes(key)) : undefined;
+    if (trasse) c.append(...verlustZeile(sp, 'STUECK', { pct: verlustAnteile(n, sp.stand.objekte).stueck_pct(trasse.felder) }));
     // Fachprüfung A73: Unter 1 liegt der Faktor, wenn der Vorlauf so niedrig ist, dass bis 40 °C Rücklauf wenig Spreizung bleibt.
     if (n.spreizung_faktor > 1.01) c.append(h('p', { class: 'gedaempft' }, `Bei der Spreizung deines Netzes (kälterer Rücklauf) schafft die Leitung ${Math.round((n.spreizung_faktor - 1) * 100)} % mehr als nominal.`));
     else if (n.spreizung_faktor < 0.99) c.append(h('p', { class: 'gedaempft' }, `Der Vorlauf ist so niedrig, dass bis zum Rücklauf (mindestens ${MIN_RUECKLAUF_C} °C) wenig Spreizung bleibt – die Leitung schafft ${Math.round((1 - n.spreizung_faktor) * 100)} % weniger als nominal.`));
@@ -671,7 +694,8 @@ export class Kontext {
         : pause > 0 ? `Pause · noch ${zeitText(Math.ceil(pause / 1000))}` : 'frei';
       hk.append(zeile(name, h('span', { class: a ? '' : 'gedaempft', 'data-live': `helfer-${name}` }, status)));
     }
-    c.append(ausbauZieleKasten(sp), k, vl, this.preisKasten(), pvk, hk, this.andiKasten(), bg, ...(sp.netz.strom_kw > 0 ? [zeile('Solarstrom', `${zahl(sp.netz.strom_kw)} kW · eingespeist ${zahl(sp.netz.einspeisung_kw)} kW`)] : []), zeile('Verfügbare Wärme', `${zahl(sp.netz.verfuegbar_kw)} kW`), zeile('Davon genutzt', `${zahl(sp.netz.genutzt_kw)} kW`));
+    c.append(ausbauZieleKasten(sp), k, vl, this.preisKasten(), pvk, hk, this.andiKasten(), bg, ...(sp.netz.strom_kw > 0 ? [zeile('Solarstrom', `${zahl(sp.netz.strom_kw)} kW · eingespeist ${zahl(sp.netz.einspeisung_kw)} kW`)] : []), zeile('Verfügbare Wärme', `${zahl(sp.netz.verfuegbar_kw)} kW`), zeile('Davon genutzt', `${zahl(sp.netz.genutzt_kw)} kW`),
+      ...(VERLUST_FREIGEGEBEN ? [...verlustZeile(sp, 'NETZ_KW', { kw: verlustLeistung_kw(sp.netz) }), ...verlustZeile(sp, 'NETZ', { pct: verlustAnteile(sp.netz, sp.stand.objekte).netz_pct })] : []));
     this.ausbauKnopf(c, o);
     void groesse;
   }

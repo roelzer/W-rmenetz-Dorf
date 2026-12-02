@@ -1,6 +1,7 @@
 import type { Auftrag } from '../core/auftraege';
 import { bauVorschlagText } from '../core/bauvorschlag-text';
 import type { Spiel } from '../core/spiel';
+import { quelleReicht } from '../core/verlust-anzeige';
 import { h, zahl } from './dom';
 import { knopf, sperren, symbol } from './bausteine';
 import type { SymbolName } from './symbole';
@@ -194,7 +195,8 @@ export class Hud {
     if (this.geld.wurzel.tagName === 'BUTTON') this.geld.wurzel.setAttribute('aria-label', `Geldfluss öffnen. Kontostand: ${sp.testwaehrungUnbegrenzt ? 'unbegrenzt' : zahl(s.geld_eur)} Euro${kasseVoll ? ` – ${KASSE_VOLL}` : ''}`);
     const da = n.verfuegbar_kw, gebraucht = n.genutzt_kw;
     this.setze(this.waerme, `${zahl(gebraucht)}/${zahl(da)} kW`, da > 0 ? gebraucht / da : 0, `Wärme: ${zahl(gebraucht)} von ${zahl(da)} Kilowatt genutzt. Bedarf ${zahl(n.bedarf_kw)} Kilowatt`);
-    this.waerme.wurzel.classList.toggle('mangel', n.bedarf_kw > da + 0.01);
+    // F2b: Warnfarbe auch, wenn die Quelle Bedarf und Rohrverlust zusammen nicht schafft (ohne Verlust wie bisher)
+    this.waerme.wurzel.classList.toggle('mangel', !quelleReicht(n));
     const ruf = sp.ruf_pct();
     this.setze(this.ruf, `${zahl(ruf)} %`, ruf / 100, `Ruf ${zahl(ruf)} Prozent`);
     this.ruf.wurzel.classList.toggle('schlecht', ruf < 45);
