@@ -367,3 +367,10 @@ Format: `- Datum | was entschieden | warum | was es kostet, wenn es falsch ist`
 2026-11-30 – NR30 F2b: Verlust zählt auch bei „Reicht die Quelle?“ in echten kW ohne Jahresfaktor (Variante b; neue Regel AE-NR30-5, Architekt-Vorarbeit nötig) – Simon
 2026-11-30 – NR30 F2c: echte Werte, kein Verstärkungsfaktor (a) – Simon
 2026-11-30 – NR25/NR29 F3: zwei getrennte Schalter nebeneinander (Bauvorschlag an, Leistungsanzeige aus) – Simon
+
+## 2026-12-02 – Simon: „alles nach deinen Vorschlägen erstmal“
+- Querung dockt automatisch an die Dorfstraße (10|0) an; Weiterbau am Querungsende (10|−4 …) ist sofort dieselbe Trasse (Solo-Fix, Netz hinter der Bahn kalt). Dorf-Trassenregel unverändert.
+- Heizzentrale Stufe 7/8: kein Schnellschuss – hoechststufe 6 steuert Neubaugebiet, Ausbauziele, Altstände. Eigener Auftrag NR31 mit Bauplan (Vorschlag unten in OFFENE_FRAGEN). Bis dahin keine Änderung.
+- Bauvorschlag in der Sackgasse: bleibt wie gebaut (Regeln eingehalten), im Produktprüfer bewerten.
+- NR30 F1 Dämmklasse: Platzhalter „kleinste Mantelgröße je Größe“ bleibt, im Spiel „vereinfacht“. S1: Warntext reicht vorläufig. S3: kein Wissenssatz. Die Freigabezeile „NR30-Verluste“ trägt weiter nur Simon ein (Schalter VERLUST_FREIGEGEBEN bleibt false).
+- Designer-Nacharbeit T2, T3, T4, T5 gebaut; T1 (Schild weicht Hausblase aus) folgt.

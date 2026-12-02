@@ -1148,9 +1148,13 @@ export class Spiel {
   /** Das gebaute Rohr `o` ist ein Leitungsende, und (x|y) setzt es geradeaus fort; es ist das einzige gebaute Rohr am neuen Feld. */
   private verlaengertRohrende(o: Objekt, x: number, y: number): boolean {
     // Nur in der Nordzone (Stichstraße x = 10 bis zur Querung); die Trassenregel im Dorf bleibt unverändert (Simon).
-    if (x !== QUERUNG_X || y > 0 || !istLeitung(o.typ) || o.geplant || this.laeuftDurch(o)) return false;
+    if (x !== QUERUNG_X || y > 0 || !istLeitung(o.typ) || o.geplant) return false;
     const gebaut = this.stand.objekte.filter((a) => istLeitung(a.typ) && !a.geplant);
     if (gebaut.filter((a) => Math.abs(a.x - x) + Math.abs(a.y - y) === 1).length !== 1) return false;
+    // Anschluss der Querung an die Dorfstraße (10|0): dort läuft die alte Leitung durch; das geplante Feld (10|−1) dockt gleich an
+    // (Anbohren kostet bei geplanten Feldern nichts, wie beim Zeichnen über den Übergang).
+    if (y === -1 && o.x === QUERUNG_X && o.y === 0) return true;
+    if (this.laeuftDurch(o)) return false;
     const dx = x - o.x, dy = y - o.y;
     const dahinter = gebaut.filter((a) => Math.abs(a.x - o.x) + Math.abs(a.y - o.y) === 1);
     return dahinter.length === 0 || (dahinter.length === 1 && dahinter[0].x === o.x - dx && dahinter[0].y === o.y - dy);

@@ -104,7 +104,7 @@ describe('Solo-Fix 2026-12-02: Weiterbau hinter der Querung ohne Handschalter ve
     uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
     for (const y of [-1, -2, -3]) expect(sp.platzieren('d90', 10, y).ok).toBe(true);
     const an = sp.stand.objekte.find((o) => o.x === 10 && o.y === -1)!, alt0 = sp.stand.objekte.find((o) => o.x === 10 && o.y === 0)!;
-    expect(sp.trassenUmschalten(an.id, alt0.id).ok).toBe(true);
+    expect(trassenUebergang(an, alt0), 'Querung dockt an die Dorfstraße an').toBe(true);
     sp.abschnittAbschliessen(); expect(sp.materialBestellen().ok).toBe(true);
     uhr.t = sp.stand.abschnitt!.bau!.ende_ms; sp.bis(uhr.t);
     expect(sp.abschnittPlanen().ok).toBe(true);
