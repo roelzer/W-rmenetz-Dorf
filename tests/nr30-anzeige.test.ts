@@ -203,6 +203,22 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
     expect(verlustZeilen(c)[1]).toEqual([ETIKETT, '11 %']);
   });
 
+  // Derselbe 32er-Aufbau. Je Feld 0,087945 kW × 8760 h = 770,3982 kWh/a. Felder (10|11), (10|12), (10|13) haben beide
+  // Häuser dahinter: 3 × 770,3982 = 2311,1946 kWh/a, je Haus die Hälfte 1155,5973. (10|14), (11|14) nur das Haus (12|14):
+  // 1540,7964 kWh/a. Haus (9|13): 100 × 1155,5973 / 16 155,5973 = 7,15 % → „7 %“; Haus (12|14): 2696,3937 / 17 696,3937
+  // = 15,24 % → „15 %“. Stück (10|11)…(10|13) (Last ändert sich danach): 2311,1946 / 32 311,1946 = 7,15 % → „7 %“;
+  // Stück (10|14)…(11|14): 1540,7964 / 16 540,7964 = 9,32 % → „9 %“.
+  it('test_nr30_haus_und_stueck_je_eigener_wert: zwei Häuser, zwei Stücke, je eigener Wert', async () => {
+    const { s, haus } = dorf('d32', 0.439725);
+    const zweites = objektBei(s, 9, 13, (o) => o.typ === 'efh')!;
+    zweites.station = 'st_15'; delete zweites.ohne_station;
+    s.neuBerechnen();
+    expect(verlustZeilen(await blatt(s, zweites))).toEqual([[ETIKETT, '7 %']]);
+    expect(verlustZeilen(await blatt(s, haus))).toEqual([[ETIKETT, '15 %']]);
+    expect(verlustZeilen(await blatt(s, leitungBei(s, 10, 12)))).toEqual([[ETIKETT, '7 %']]);
+    expect(verlustZeilen(await blatt(s, leitungBei(s, 11, 14)))).toEqual([[ETIKETT, '9 %']]);
+  });
+
   // Fehler: Info-Knopf fehlt, Hinweis von Anfang an offen, Tippen schaltet nicht um, zweiter Satz ohne Altleitungen.
   it('test_nr30_info_hinweis: (i) klappt den Hinweis auf und zu; zweiter Satz nur bei Altleitungen', async () => {
     const { s, haus } = dorf();
