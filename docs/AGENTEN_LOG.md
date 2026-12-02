@@ -924,3 +924,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-02 13:57 | ■ 🔴 | reviewer | 🔴 **ROT – eine kleine Nachbesserung nötig.** Paket P4b (Bauvorschlag und Leistungsschilder auf der Karte) ist sauber gebaut und erfüllt den Plan. Ein Tes ([Bericht](docs/pruefberichte/20261202-135719-reviewer-a1ef647c5308b85c7.md)) |
 | 2026-12-02 14:01 | ▶ | designer | Designer Treue-Prüfung NR25/29/30 |
 | 2026-12-02 14:17 | ■ 🟡 | designer | GELB – NR25, NR29 und NR30 sind so gebaut wie entworfen. Ich habe 5 Mängel gefunden, keiner blockiert. Den Code habe ich nicht angefasst.  ([Bericht](docs/pruefberichte/20261202-141758-designer-abd42503a5a87a990.md)) |
+| 2026-12-02 14:32 | ▶ | produktpruefer | Produktprüfer NR25/29/30 |
