@@ -106,6 +106,9 @@ export function szenenSchluessel(s: Szene): string {
     `nord,${s.kartenOben ?? ''},${koordinaten(s.bahn)},${kulisse(s)}`,
     // NR27: rotes Feld erscheint und verschwindet ohne andere Änderung
     `abgelehnt,${rot ? `${rot.x},${rot.y},${rot.bis_ms}` : ''}`,
+    // NR25/NR29 (AE-NR29-4): Vorschlag und Leistungsschilder; ein fehlendes Feld ergibt denselben Schlüssel wie vorher ohne
+    `vorschlag,${(s.bau_vorschlag?.felder ?? []).map((f) => `${f.x},${f.y},${f.typ},${ja(f.bahn)}`).join(';')}`,
+    `schilder,${(s.leistung_schilder ?? []).map((t) => `${t.x},${t.y},${t.typ ?? ''},${t.text}`).join(';')}`,
   );
   return teile.join('|');
 }
