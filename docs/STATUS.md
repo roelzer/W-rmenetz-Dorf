@@ -3,7 +3,7 @@
 **Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-12-02
 
 
-**Jetzt:** NR25/NR29/NR30 gebaut, geprüft (Review, Designer, Produktprüfer, NR30-Abnahme) und auf claude/hopeful-cori-3pa92y; Verlust-Anzeige unsichtbar bis Simons Freigabezeile. Als Nächstes: Freigabe NR30 (nur Simon), NR31 Heizzentrale Stufe 7/8 (Bauplan), Kamera beim Zeichnen, Hinweis bei leerem Vorschlag (Fachprüfer).
+**Jetzt:** NR25/NR29/NR30/NR31 (Heizzentrale Stufe 7/8) und Bahn-Fix gebaut, geprüft, auf claude/hopeful-cori-3pa92y (Designer-Mängel NR31 behoben, 4648b9b). Verlust-Anzeige unsichtbar bis Simons Freigabe. Offen ohne Simon nichts Unabhängiges mehr: nur kurzer Fotoblick Stufe 7/8 (Designer).
 **Als Nächstes:** Simon: Dämmklasse NR30-F1, Frage S1 (Zuleitung zu dünn), Wissenssatz S3, Fachtexte NR27, Spielwerte, Handy-Messung NR29. Offen: Browser-Abnahme schon vorher rot (14 Punkte), T-Stück abgeschnitten ab Stufe 4. Geburtstagstafel zurückgestellt.
 **Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 97 % (nur Freigabe NR30 offen)
 **App:** https://heatville.pages.dev
