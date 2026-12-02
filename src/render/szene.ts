@@ -414,7 +414,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   // nie in der zwischengespeicherten Bodenebene. Beim Planen müssen die Streifen (F3) über dem zweiten Durchgang liegen.
   const tutorial = tutorialLage(m, s);
   zeichneTutorialUnten(m, k, s, tutorial, !durchsicht);
-  const marken = zeichneVorschlag(m, k, s, rohrBreite); // NR29 (DESIGN 16.2): im Zeichenmodus liegen die Leitungen darüber (durchsicht), unter Gebäuden
+  const marken = zeichneVorschlag(m, k, s, rohrBreite, 'band'); // NR29 (DESIGN 16.2): im Zeichenmodus liegen die Leitungen darüber (durchsicht), unter Gebäuden
 
   // Auswahlring
   const sel = s.auswahl_id != null ? s.objekte.find((o) => o.id === s.auswahl_id) : undefined;
@@ -458,7 +458,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   const dunstHeben = (): void => { if (dunst_offen) { dunst_offen = false; dunst(dunst_heben); } };
   const oben: Array<() => void> = [];
   // NR25 (DESIGN 16.3): Trassenschilder als Erstes der oberen Ebene – über Gebäuden, unter Blasen; Haus-kW-Schilder weichen ihnen
-  let trassen: SchildRechteck[] = []; oben.push(() => { trassen = zeichneLeistungSchilder(m, k, s, marken); });
+  let trassen: SchildRechteck[] = []; oben.push(() => { zeichneVorschlag(m, k, s, rohrBreite, 'marken'); trassen = zeichneLeistungSchilder(m, k, s, marken); });
   const erreicht = new Map((s.erreicht ?? []).map((e) => [e.id, e.seit_ms]));
   // NR27 (DESIGN 14.2, 14.3): Masten mit Fahrdraht und die Wagen des Zugs nach Tiefe zwischen die Objekte einsortiert (beide
   // Listen sind sortiert). Kein Zug bei weniger Bewegung/Sparmodus: ein stehender Zug sähe wie eine Störung aus.

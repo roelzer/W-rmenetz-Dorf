@@ -17,7 +17,7 @@ const mitte = (a: Punkt, b: Punkt): Punkt => [(a[0] + b[0]) / 2, (a[1] + b[1]) /
  * Keine Animation, darum für „Weniger Bewegung“ identisch. `rohrBreite` ist die Formel der echten Rohre aus szene.ts, damit
  * dicker auch hier breiter heißt. Gibt die Rechtecke der Marken zurück (die Leistungsschilder weichen ihnen aus).
  */
-export function zeichneVorschlag(m: Maler, k: Kamera, s: Szene, rohrBreite: (tw: number, typ: TypId) => number): SchildRechteck[] {
+export function zeichneVorschlag(m: Maler, k: Kamera, s: Szene, rohrBreite: (tw: number, typ: TypId) => number, teil: 'beides' | 'band' | 'marken' = 'beides'): SchildRechteck[] {
   const felder = s.bau_vorschlag?.felder ?? [];
   if (!felder.length) return [];
   const { X } = m, tw = k.tw;
@@ -38,6 +38,7 @@ export function zeichneVorschlag(m: Maler, k: Kamera, s: Szene, rohrBreite: (tw:
     else laeufe.push({ typ: f.typ, punkte: [vor] });
     laeufe[laeufe.length - 1].punkte.push(c[i], ...(nach ? [nach] : []));
   });
+  if (teil !== 'marken') {
   X.lineCap = 'round'; X.lineJoin = 'round';
   X.globalAlpha = V.saum_deckkraft; X.strokeStyle = V.saum;
   for (const l of laeufe) { X.lineWidth = breite(l.typ) + 2 * V.saum_px; linie(m, l.punkte); }
@@ -45,6 +46,7 @@ export function zeichneVorschlag(m: Maler, k: Kamera, s: Szene, rohrBreite: (tw:
   for (const l of laeufe) { X.strokeStyle = farbe(l.typ); X.lineWidth = breite(l.typ); linie(m, l.punkte); }
   for (const g of gleise) zeichneStrichellinie(m, tw, g.mitte, g.arme, farbe(g.typ), breite(g.typ));
   X.globalAlpha = 1; X.lineCap = 'round';
+  }
   if (tw < V.marke_ab_kachel_px) return [];
 
   const marken: SchildRechteck[] = [];
@@ -53,7 +55,7 @@ export function zeichneVorschlag(m: Maler, k: Kamera, s: Szene, rohrBreite: (tw:
     if (i && felder[i - 1].typ !== f.typ) offen = true;
     if (!offen || f.bahn) return;
     offen = false;
-    marken.push(marke(m, c[i], f.typ, farbe(f.typ)));
+    marken.push(teil === 'band' ? markeMasse(c[i]) : marke(m, c[i], f.typ, farbe(f.typ)));
   });
   return marken;
 }
@@ -64,6 +66,9 @@ function linie(m: Maler, punkte: readonly Punkt[]): void {
   punkte.forEach(([x, y], i) => (i ? X.lineTo(x, y) : X.moveTo(x, y)));
   X.stroke();
 }
+
+/** Rechteck einer Marke ohne zu zeichnen (die Marken liegen auf der Schild-Ebene, das Band darunter; DESIGN 16.2, T3). */
+function markeMasse([x, y]: Punkt): SchildRechteck { const r = V.marke_px / 2; return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }; }
 
 function marke(m: Maler, [x, y]: Punkt, typ: TypId, farbe: string): SchildRechteck {
   const { X } = m, r = V.marke_px / 2;

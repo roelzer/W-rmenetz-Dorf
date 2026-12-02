@@ -70,6 +70,16 @@ describe('NR29 Bauvorschlag auf der Karte (render/vorschlag.ts, DESIGN 16.2)', (
   const lauf = [vf(6, 5, 'd40'), vf(7, 5, 'd40'), vf(8, 5, 'd40'), vf(9, 5, 'd32'), vf(10, 5, 'd32')];
   const mitStart = (felder: VF[]): Szene => szene({ objekte: [leitung(1, 'd40', 5, 5)], bau_vorschlag: { felder } });
 
+  it('test_nr29_marken_eigene_ebene: Teil „band“ zeichnet keine Marken, Teil „marken“ kein Band; beide liefern dieselben Rechtecke (T3)', () => {
+    const band = aufnahme(), mk = aufnahme();
+    const r1 = zeichneVorschlag(band.m, kamera(), mitStart(lauf), rohrBreite, 'band');
+    const r2 = zeichneVorschlag(mk.m, kamera(), mitStart(lauf), rohrBreite, 'marken');
+    expect(marken(band.befehle)).toEqual([]);
+    expect(striche(mk.befehle)).toEqual([]);
+    expect(marken(mk.befehle).length).toBe(2);
+    expect(r1).toEqual(r2);
+  });
+
   it('je Lauf gleicher Größe EIN Pfad (Saum und Band), Wechsel in der Mitte zwischen zwei Feldern, Start in der Mitte zum Startfeld', () => {
     const { m, befehle } = aufnahme();
     zeichneVorschlag(m, kamera(), mitStart(lauf), rohrBreite);
