@@ -346,14 +346,14 @@ describe('NR25/NR29 Steuerung füllt die Szene', () => {
     }, { speicher: mitSchaltern({ vorschlag: true }) });
   });
 
-  it('test_nr25_schild_gleich_blatt + Cache: Schilder nach Last absteigend, Text = Blattzeile „Last“, je Netz zwischengespeichert', async () => {
+  it('test_nr25_schild_gleich_blatt + Cache: Schilder nach Auslastung absteigend, Text = Blattzeile „Last“, je Netz zwischengespeichert', async () => {
     const s = dorf();
     await echteSteuerung(s, (u) => {
       const a = st(u).szene().leistung_schilder!;
       // von Hand: (10|11)…(10|13) 20 kW am 40er (beide Häuser), (10|14) 10 kW am 40er, (11|14) 10 kW am 25er; (10|10) liegt
-      // ebenfalls direkt an der Heizzentrale, eigenes Stück ohne Haus dahinter → 0 kW. Gleiche Last: Reihenfolge des Kerns bleibt.
-      expect(a.map((x) => x.text)).toEqual(['20 / 40 kW', '10 / 40 kW', '10 / 15 kW', '0 / 40 kW']);
-      expect(a.map((x) => `${x.typ}@${x.x}|${x.y}`)).toEqual(['d40@10|12', 'd40@10|14', 'd25@11|14', 'd40@10|10']);
+      // ebenfalls direkt an der Heizzentrale, eigenes Stück ohne Haus dahinter → 0 kW. Auslastung: 10/15 = 0,67 vor 20/40 = 0,5 vor 10/40 = 0,25 vor 0.
+      expect(a.map((x) => x.text)).toEqual(['10 / 15 kW', '20 / 40 kW', '10 / 40 kW', '0 / 40 kW']);
+      expect(a.map((x) => `${x.typ}@${x.x}|${x.y}`)).toEqual(['d25@11|14', 'd40@10|12', 'd40@10|14', 'd40@10|10']);
       for (const sch of a) {
         st(u).kontext(s.stand.objekte.find((o) => o.x === sch.x && o.y === sch.y && o.typ === sch.typ)!.id);
         const zeile = u.dom.html.querySelectorAll('.zeile').find((z) => z.isConnected && norm(z.children[0]?.textContent ?? '') === 'Last')!;

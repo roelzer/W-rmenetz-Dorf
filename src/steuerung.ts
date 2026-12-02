@@ -866,13 +866,13 @@ export class Steuerung implements Ui {
     }
     return this.vorschlag.szene;
   }
-  /** NR25 (DESIGN 16.3): Schild je Trassenstück mit denselben Zahlen wie die Blattzeile „Last“, nach Last absteigend. */
+  /** NR25 (DESIGN 16.3): Schild je Trassenstück mit denselben Zahlen wie die Blattzeile „Last“; bei Kollision gewinnt die höhere Auslastung (Produktprüfer 2026-12-02), dann die Last. */
   private leistungSchilder(): Szene['leistung_schilder'] {
     if (this.anleitung || !leistungAn(this.einstellungen)) return undefined; // Tutorial: Schalter verborgen, also auch keine Schilder
     const netz = this.spiel.netz;
     let liste = this.schilder.get(netz);
     if (!liste) {
-      liste = trassenStuecke(netz).sort((a, b) => b.last_kw - a.last_kw).map((t) => {
+      liste = trassenStuecke(netz).sort((a, b) => (b.moeglich_kw ? b.last_kw / b.moeglich_kw : 0) - (a.moeglich_kw ? a.last_kw / a.moeglich_kw : 0) || b.last_kw - a.last_kw).map((t) => {
         const [x, y] = feldVon(t.mitte);
         return { x, y, typ: t.typ, text: `${zahl(t.last_kw)} / ${zahl(t.moeglich_kw)} kW`, felder: t.felder.map((f) => { const [fx, fy] = feldVon(f); return { x: fx, y: fy }; }) };
       });
