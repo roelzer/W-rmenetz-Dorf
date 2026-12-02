@@ -916,3 +916,5 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-30 10:49 | ■ 🟡 | reviewer | 🟡 **Teilpaket P4a (Schalter-Gruppe, Kennzeile, Meldefläche): freigegeben mit kleinen Punkten.** Ich habe keinen kritischen und keinen wichtigen Befund gefun ([Bericht](docs/pruefberichte/20261130-104913-reviewer-a929a864c86494c7d.md)) |
 | 2026-12-02 13:27 | ▶ | entwickler | Entwickler P4b Karte: Vorschlag, Schilder |
 | 2026-12-02 13:28 | ▶ | entwickler | Entwickler P5 Verlust-Anzeige |
+| 2026-12-02 13:46 | ■ 🟡 | entwickler | 🟡 **FERTIG_MIT_BEDENKEN.** Der Bau steht und ist getestet. Bedenken gibt es zu zwei Abweichungen vom Auftrag (Punkte 1 und 2 unter „Bedenken“) und zu ein ([Bericht](docs/pruefberichte/20261202-134640-entwickler-a417d97ae82941100.md)) |
+| 2026-12-02 13:46 | ▶ | reviewer | Review P4b Karte |
