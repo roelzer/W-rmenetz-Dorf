@@ -145,7 +145,8 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
   it('test_nr30_hz_blatt_verlust_kw: HZ-Blatt mit kW-Zeile und Netz-Prozent unter „Davon genutzt“', async () => {
     const { s } = dorf();
     const c = await blatt(s, hz(s));
-    expect(verlustZeilen(c)).toEqual([[ETIKETT, 'unter 1 kW'], [ETIKETT, '18 %']]);
+    expect(verlustZeilen(c)).toEqual([[ETIKETT, '18 %unter 1 kW']]); // T4: eine Zeile, % oben, kW gedämpft darunter
+    expect(c.querySelectorAll('[data-ziel="verlust_info"]')).toHaveLength(1);
     const etiketten = c.querySelectorAll('.zeile').map((z) => norm((z.kinder[0] as El).textContent));
     expect(etiketten[etiketten.indexOf('Davon genutzt') + 1]).toBe(ETIKETT);
   });
@@ -155,7 +156,8 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
     const { s } = dorf();
     s.netz = { ...s.netz, verlust_kw: 75.4 };
     const c = await blatt(s, hz(s));
-    expect(verlustZeilen(c)[0]).toEqual([ETIKETT, '75 kW']);
+    expect(verlustZeilen(c)).toHaveLength(1);
+    expect(verlustZeilen(c)[0][1]).toMatch(/75\s?kW$/);
   });
 
   // Fehler: Zeile ohne Freigabe sichtbar (der Netz-Wert wird hier mit Freigabe gerechnet, nur die Anzeige ohne).
@@ -211,7 +213,7 @@ describe('NR30 P5 Blattzeilen (kontext.ts, DESIGN 16.7)', () => {
     expect(s.netz.warm.size).toBe(2);
     expect(s.netz.verlust_kw).toBeCloseTo(0.439725, 6);
     const c = await blatt(s, hz(s));
-    expect(verlustZeilen(c)[1]).toEqual([ETIKETT, '11 %']);
+    expect(verlustZeilen(c)[0][1]).toMatch(/^11\s?%/);
   });
 
   // Derselbe 32er-Aufbau. Je Feld 0,087945 kW × 8760 h = 770,3982 kWh/a. Felder (10|11), (10|12), (10|13) haben beide

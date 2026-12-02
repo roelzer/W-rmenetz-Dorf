@@ -581,6 +581,9 @@ body:has(#ebene .blatt.popup) .update-hinweis{display:none}
 /* (i) zur Erklärkarte: Symbol 24 px, Tippfläche 44 × 44 px (CLAUDE.md, DESIGN 14.15) */
 .info-knopf{display:inline-grid;place-items:center;width:var(--groesse-px-tippflaeche-min);height:var(--groesse-px-tippflaeche-min);padding:0;border:0;background:none;color:inherit;vertical-align:middle;flex:none}
 .info-knopf .sym{width:24px;height:24px}
+.zeile>span:first-child:has(.info-knopf){display:flex;align-items:center;min-width:0}
+.verlust-werte{display:flex;flex-direction:column;align-items:flex-end}
+.verlust-werte small{font-size:13px;font-weight:600}
 /* Geburtstagsschild für Phili (nur am 26.11.2026, Entwurf docs/entwuerfe/geburtstagsschild-entwurf.html). Die Ebene liegt über der Karte,
    lässt Tipps neben dem Schild durch; Schriftgrößen schrumpfen mit Breite und Höhe, damit es auch in 667×375 ganz sichtbar bleibt. */
 .geburtstagsschild{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;overflow:hidden}

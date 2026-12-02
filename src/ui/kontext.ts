@@ -30,7 +30,7 @@ const QUELLEN: TypId[] = ['kessel', 'pellet', 'gas', 'bhkw', 'wpg', 'ptk', 'pv',
  * NR30 (DESIGN 16.7): Verlustzeile mit Info-Knopf; der Hinweis klappt unter der Zeile auf. Bei 0 keine Zeile – „0 %“ würde
  * bei Altleitungen ohne Verlustmerkmal fachlich falsch behaupten, sie verlören nichts. Die Freigabe prüft der Aufrufer.
  */
-function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte): HTMLElement[] {
+function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte, zusatz?: VerlustWerte): HTMLElement[] {
   if (!((werte.pct ?? werte.kw ?? 0) > 0)) return [];
   const alt = sp.stand.objekte.some((l) => istLeitung(l.typ) && !l.geplant && l.mit_verlust !== true);
   const hinweis = h('p', { class: 'gedaempft', hidden: true }, verlustText('HINWEIS_VEREINFACHT', { alt }));
@@ -39,7 +39,16 @@ function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte): HTMLEl
     info.setAttribute('aria-expanded', String(!hinweis.hidden));
   } }, symbol('frage'));
   // Geschützte Leerzeichen: „unter 1 kW“ darf auf 667 px nicht über zwei Zeilen brechen
-  return [zeile(h('span', {}, verlustText(id), info), verlustWert(werte).replace(/ /g, '\u00a0')), hinweis];
+  const wert = verlustWert(werte).replace(/ /g, '\u00a0');
+  // T4 (Designer-Treue 2026-12-02): zweiter Wert gedämpft unter dem ersten (Heizzentrale: % oben, kW darunter)
+  const rechts: string | Node = zusatz ? h('span', { class: 'verlust-werte' }, wert, h('small', { class: 'gedaempft' }, verlustWert(zusatz).replace(/ /g, '\u00a0'))) : wert;
+  return [zeile(h('span', {}, verlustText(id), info), rechts), hinweis];
+}
+
+/** Heizzentrale: eine Zeile, Jahresanteil (%) oben, Leistung (kW) gedämpft darunter; ohne Prozent nur die kW. */
+function hzVerlustZeile(sp: Spiel): HTMLElement[] {
+  const kw = verlustLeistung_kw(sp.netz), pct = verlustAnteile(sp.netz, sp.stand.objekte).netz_pct;
+  return pct > 0 ? verlustZeile(sp, 'NETZ', { pct }, kw > 0 ? { kw } : undefined) : verlustZeile(sp, 'NETZ_KW', { kw });
 }
 
 /** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
@@ -695,7 +704,7 @@ export class Kontext {
       hk.append(zeile(name, h('span', { class: a ? '' : 'gedaempft', 'data-live': `helfer-${name}` }, status)));
     }
     c.append(ausbauZieleKasten(sp), k, vl, this.preisKasten(), pvk, hk, this.andiKasten(), bg, ...(sp.netz.strom_kw > 0 ? [zeile('Solarstrom', `${zahl(sp.netz.strom_kw)} kW · eingespeist ${zahl(sp.netz.einspeisung_kw)} kW`)] : []), zeile('Verfügbare Wärme', `${zahl(sp.netz.verfuegbar_kw)} kW`), zeile('Davon genutzt', `${zahl(sp.netz.genutzt_kw)} kW`),
-      ...(VERLUST_FREIGEGEBEN ? [...verlustZeile(sp, 'NETZ_KW', { kw: verlustLeistung_kw(sp.netz) }), ...verlustZeile(sp, 'NETZ', { pct: verlustAnteile(sp.netz, sp.stand.objekte).netz_pct })] : []));
+      ...(VERLUST_FREIGEGEBEN ? [...hzVerlustZeile(sp)] : []));
     this.ausbauKnopf(c, o);
     void groesse;
   }

@@ -868,7 +868,7 @@ export class Steuerung implements Ui {
   }
   /** NR25 (DESIGN 16.3): Schild je Trassenstück mit denselben Zahlen wie die Blattzeile „Last“, nach Last absteigend. */
   private leistungSchilder(): Szene['leistung_schilder'] {
-    if (!leistungAn(this.einstellungen)) return undefined;
+    if (this.anleitung || !leistungAn(this.einstellungen)) return undefined; // Tutorial: Schalter verborgen, also auch keine Schilder
     const netz = this.spiel.netz;
     let liste = this.schilder.get(netz);
     if (!liste) {

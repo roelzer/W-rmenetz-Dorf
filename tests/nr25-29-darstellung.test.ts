@@ -284,6 +284,13 @@ describe('NR25/NR29 Steuerung füllt die Szene', () => {
     });
   });
 
+  it('test_nr25_im_tutorial_keine_schilder: Einstellung an, aber im Pflicht-Tutorial keine Leistungsschilder (Schalter dort verborgen)', async () => {
+    const s = new Spiel(neuesSpielMitTutorial(T0), () => T0);
+    await echteSteuerung(s, (u) => {
+      expect(st(u).szene().leistung_schilder).toBeUndefined();
+    }, { speicher: mitSchaltern({ leistung: true }) });
+  });
+
   it('test_nr29_waehrend_zug_kein_neurechnen: 10 Zugschritte → 0 Aufrufe, Loslassen → 1 Aufruf ab dem neuen Ende', async () => {
     const s = dorf();
     await echteSteuerung(s, (u) => {
