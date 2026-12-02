@@ -22,6 +22,8 @@ import { Kamera } from './kamera';
 import type { Maler, Punkt } from './maler';
 import { bodenSchluessel, fremdEinblendungMerken } from './szene-schluessel';
 import { dreieckKante, dreieckMitte } from './ueberlast';
+import { schildVerdeckt, zeichneLeistungSchilder, type SchildRechteck } from './leistung';
+import { zeichneVorschlag } from './vorschlag';
 
 // Bestehende Aufrufer (Tests) holen `blase` weiter hier.
 export { blase };
@@ -101,6 +103,8 @@ export interface Szene {
   ueberlast_vorschau?: { felder: number[]; typ: TypId };
   /** NR27 (DESIGN 14.5 „Falsch ziehen“): zuletzt abgelehntes Nordzonenfeld, rot bis `bis_ms` (Spieluhr wie `jetzt_ms`) */
   abgelehnt_feld?: { x: number; y: number; bis_ms: number };
+  bau_vorschlag?: { felder: ReadonlyArray<{ x: number; y: number; typ: TypId; bahn: boolean }> }; // NR29 (DESIGN 16.2), nur bei offener Zeichenleiste
+  leistung_schilder?: ReadonlyArray<{ x: number; y: number; text: string; typ?: TypId }>; // NR25 (DESIGN 16.3), nach Last absteigend
 }
 
 /** So lange steht das rote Feld nach einer Ablehnung (Auftrag P5c: 600–800 ms; DESIGN 14.5 nennt keine Zeit). */
@@ -410,6 +414,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   // nie in der zwischengespeicherten Bodenebene. Beim Planen müssen die Streifen (F3) über dem zweiten Durchgang liegen.
   const tutorial = tutorialLage(m, s);
   zeichneTutorialUnten(m, k, s, tutorial, !durchsicht);
+  const marken = zeichneVorschlag(m, k, s, rohrBreite); // NR29 (DESIGN 16.2): über den Leitungen, unter Gebäuden
 
   // Auswahlring
   const sel = s.auswahl_id != null ? s.objekte.find((o) => o.id === s.auswahl_id) : undefined;
@@ -452,6 +457,8 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   let dunst_offen = dunst_heben > 0;
   const dunstHeben = (): void => { if (dunst_offen) { dunst_offen = false; dunst(dunst_heben); } };
   const oben: Array<() => void> = [];
+  // NR25 (DESIGN 16.3): Trassenschilder als Erstes der oberen Ebene – über Gebäuden, unter Blasen; Haus-kW-Schilder weichen ihnen
+  let trassen: SchildRechteck[] = []; oben.push(() => { trassen = zeichneLeistungSchilder(m, k, s, marken); });
   const erreicht = new Map((s.erreicht ?? []).map((e) => [e.id, e.seit_ms]));
   // NR27 (DESIGN 14.2, 14.3): Masten mit Fahrdraht und die Wagen des Zugs nach Tiefe zwischen die Objekte einsortiert (beide
   // Listen sind sortiert). Kein Zug bei weniger Bewegung/Sparmodus: ein stehender Zug sähe wie eine Störung aus.
@@ -522,6 +529,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
         const g = DK.kategorie === 'gross' ? 12 : 11;
         X.font = `700 ${g}px "Manrope",system-ui,sans-serif`;
         const w = X.measureText(txt).width + g * 1.6, hgt = g * 1.5;
+        if (schildVerdeckt(trassen, fx - w / 2, fy - hgt / 2, w, hgt)) return;
         X.fillStyle = 'rgba(251,250,247,.92)'; X.strokeStyle = 'rgba(31,42,46,.12)'; X.lineWidth = 1;
         m.rundRechteck(fx - w / 2, fy - hgt / 2, w, hgt, 6); X.fill(); X.stroke();
         X.beginPath(); X.arc(fx - w / 2 + g * 0.65, fy, 3, 0, Math.PI * 2); X.fillStyle = punkt; X.fill();

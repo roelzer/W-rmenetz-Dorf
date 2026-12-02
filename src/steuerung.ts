@@ -8,7 +8,8 @@ import { nachbardoerfer, type Nachbardorf } from './core/nachbarn';
 import type { Spiel } from './core/spiel';
 import { Tutorial } from './core/tutorial';
 import type { Bedienung, TippMeldung, TutorialAnsicht, TutorialSperre, ZielName } from './core/tutorial-vertrag';
-import type { Objekt } from './core/typen';
+import type { Netz, Objekt } from './core/typen';
+import { trassenStuecke } from './core/trassen';
 import { Effekte } from './render/effekte';
 import { FEDERN_MS } from './render/gebaeude';
 import { jahreszeit } from './render/jahreszeiten';
@@ -20,7 +21,7 @@ import type { Maler } from './render/maler';
 import { ABGELEHNT_MS, type Szene } from './render/szene';
 import { chip, knopf, sperren, symbol, type Sperre } from './ui/bausteine';
 import { blattBreite_px, blattOeffnen, blattOffen, type Blatt } from './ui/blatt';
-import { eur, h } from './ui/dom';
+import { eur, h, zahl } from './ui/dom';
 import { sprecherAktiv, sprecherZeigen } from './ui/sprecher';
 import { anleiterAusblenden, anleiterKasten, anleiterPlaetze, anleiterPlatz, anleiterPlatzFrei, anleiterRechteck, anleiterZeigen, zielFlaecheNebenKarte } from './ui/anleiter';
 import { KARTEN_VORLESENAME, eingabeSperre, ersatzZiel, infoKapsel, lochRand, schleierSetzen, spotlightAus, spotlightSetzen, stupsen, zielSichtbarMachen, type Finger, type Loch, type Rechteck, type SperrLage } from './ui/spotlight';
@@ -97,6 +98,10 @@ export class Steuerung implements Ui {
   private letzterAuftragMs = 0;
   private letzterKatalogMs = 0;
   private zeiger = new Map<number, { x: number; y: number }>();
+  /** NR29: zuletzt geholter Vorschlag mit seinem Szene-Feld; während eines Zugs bleibt er stehen (Bauplan Entscheidung 7). */
+  private vorschlag: { v: ReturnType<Spiel['bauVorschlag']>; szene: Szene['bau_vorschlag'] } = { v: null, szene: undefined };
+  /** NR25: Leistungsschilder je Netz-Objekt – ein neues Netz entsteht nur bei einer Änderung, also nicht je Bild neu rechnen. */
+  private schilder = new WeakMap<Netz, NonNullable<Szene['leistung_schilder']>>();
   private zieht = false;
   private start: { x: number; y: number } | null = null;
   private geistGreifen = false;
@@ -843,8 +848,37 @@ export class Steuerung implements Ui {
       kartenHoehe: this.spiel.kartenHoehe, strassen: spielOrt(this.spiel.stand).strassen, fluss: spielOrt(this.spiel.stand).fluss,
       bahn: spielOrt(this.spiel.stand).bahn, kulisse: nordKulisse(this.spiel.stand), kartenOben: KARTE_OBEN_Y, kw_anzeigen: this.einstellungen.kw_anzeigen,
       ueberlast: this.ueberlastSzene(stuecke), ueberlast_vorschau: this.ueberlastVorschau(stuecke), abgelehnt_feld: abgelehnt,
+      bau_vorschlag: this.vorschlagSzene(), leistung_schilder: this.leistungSchilder(),
       ...this.szeneTutorial,
     };
+  }
+  /** NR29 (DESIGN 16.2, 16.5): Vorschlag nur beim Zeichnen (nicht Radierer, nicht T-Stück), Schalter an, nicht im Tutorial.
+   *  Neu geholt nur ohne Finger auf der Karte; der Kern liefert ohne Änderung dasselbe Objekt, die Kennzeile folgt nur einem Wechsel. */
+  private vorschlagSzene(): Szene['bau_vorschlag'] {
+    const zeigen = !!this.leiste && !this.radieren && !this.vorsehen && !this.anleitung && vorschlagAn(this.einstellungen);
+    if (zeigen && this.zeiger.size > 0) return this.vorschlag.szene;
+    const f = this.stempelLetzte;
+    const v = zeigen ? this.spiel.bauVorschlag(f ? f[0] : null, f ? f[1] : null) : null;
+    if (v !== this.vorschlag.v) {
+      const felder = v?.felder.map((g) => { const [x, y] = feldVon(g.feld); return { x, y, typ: g.typ, bahn: g.bahn }; });
+      this.vorschlag = { v, szene: felder && { felder } };
+      this.hud.vorschlagZeigen(v);
+    }
+    return this.vorschlag.szene;
+  }
+  /** NR25 (DESIGN 16.3): Schild je Trassenstück mit denselben Zahlen wie die Blattzeile „Last“, nach Last absteigend. */
+  private leistungSchilder(): Szene['leistung_schilder'] {
+    if (!leistungAn(this.einstellungen)) return undefined;
+    const netz = this.spiel.netz;
+    let liste = this.schilder.get(netz);
+    if (!liste) {
+      liste = trassenStuecke(netz).sort((a, b) => b.last_kw - a.last_kw).map((t) => {
+        const [x, y] = feldVon(t.mitte);
+        return { x, y, typ: t.typ, text: `${zahl(t.last_kw)} / ${zahl(t.moeglich_kw)} kW` };
+      });
+      this.schilder.set(netz, liste);
+    }
+    return liste;
   }
   /** NR22 (Bauplan P7, DESIGN 13.17.3): überlastete Stücke des gebauten Netzes mit Dreieck-Feldern, Planungsstand und dem
    *  Zeitpunkt ihrer ersten Sichtung. `geplant` = jedes Feld hat schon einen Ersatz, der die Last trägt. */
