@@ -1,11 +1,11 @@
 # Status
 
-**Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-11-30
+**Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-12-02
 
 
-**Jetzt:** NR25/NR29/NR30: P1, P2, P3, P4a gemerged (Stand af6bd14 auf claude/hopeful-cori-3pa92y); P4b (Karte: Vorschlag, Schilder) und P5 (Verlust-Anzeige, hinter Schalter) laufen als Entwickler; danach Review je Paket, Designer-Treue-Prüfung, Produktprüfer, Simon-Freigaben.
+**Jetzt:** NR25/NR29/NR30: P1–P5 gemerged (Stand 538aa8c auf claude/hopeful-cori-3pa92y), Schranke grün (3070 Tests); Solo-Fix: Weiterbau hinter der Bahnquerung ist sofort verbunden. Danach Designer-Treue-Prüfung, Produktprüfer, Simon-Freigaben.
 **Als Nächstes:** Simon: Dämmklasse NR30-F1, Frage S1 (Zuleitung zu dünn), Wissenssatz S3, Fachtexte NR27, Spielwerte, Handy-Messung NR29. Offen: Browser-Abnahme schon vorher rot (14 Punkte), T-Stück abgeschnitten ab Stufe 4. Geburtstagstafel zurückgestellt.
-**Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 75 % (P1–P4a fertig)
+**Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 90 % (P1–P5 fertig)
 **App:** https://heatville.pages.dev
 
 Annahme NR24 (2026-11-12): Die Vorschau steht nicht im Tutorial (dort erklärt Simon die Größen) und zählt auch Häuser ohne Übergabestation mit, die an der Leitung liegen.

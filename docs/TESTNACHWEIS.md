@@ -231,3 +231,6 @@ Ein zweiter Prüflauf ergab bei Z8/Z9 ebenfalls „erfüllt“ (JS 1× 10,2 ms, 
 | 2026-11-30 10:05 | abc650f | tester | 🟢 | 2900 | 0 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
 | 2026-11-30 10:42 | 8655ba3 | merge | 🟢 | 2973 | 0 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
 | 2026-11-30 10:50 | ce8c392 | merge | 🟢 | 3006 | 0 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
+| 2026-12-02 13:57 | 9767aac | merge | 🔴 | 3033 | 2 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
+| 2026-12-02 13:59 | 6307771 | projektleiter | 🔴 | 3070 | 2 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
+| 2026-12-02 14:00 | 538aa8c | projektleiter | 🟢 | 3070 | 0 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
