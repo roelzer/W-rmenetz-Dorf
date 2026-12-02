@@ -4,10 +4,11 @@ import { KATALOG, KONSTANTEN, type TypId } from '../src/core/katalog';
 import { Spiel } from '../src/core/spiel';
 import { neuesSpielMitTutorial } from '../src/core/start';
 import type { Objekt } from '../src/core/typen';
-import type { Kamera } from '../src/render/kamera';
+import { Kamera } from '../src/render/kamera';
+import { Effekte } from '../src/render/effekte';
 import { Maler } from '../src/render/maler';
 import { schildVerdeckt, zeichneLeistungSchilder, type SchildRechteck } from '../src/render/leistung';
-import type { Szene } from '../src/render/szene';
+import { zeichneSzene, type Szene } from '../src/render/szene';
 import { szenenSchluessel } from '../src/render/szene-schluessel';
 import { zeichneVorschlag } from '../src/render/vorschlag';
 import { altesStartdorf } from './hilfen/altes-startdorf';
@@ -31,6 +32,7 @@ function aufnahme(): { m: Maler; befehle: string[] } {
       if (zustand.has(p)) return zustand.get(p);
       return (...a: unknown[]) => {
         befehle.push(`${String(p)}(${a.map((x) => (Array.isArray(x) ? `[${x.join(',')}]` : String(x))).join(',')})`);
+        if (p === 'createRadialGradient' || p === 'createLinearGradient') return { addColorStop: () => undefined };
         return p === 'measureText' ? { width: String(a[0]).length * 6 } : undefined;
       };
     },
@@ -38,7 +40,7 @@ function aufnahme(): { m: Maler; befehle: string[] } {
   }) as unknown as CanvasRenderingContext2D;
   return { m: new Maler(X), befehle };
 }
-const kamera = (tw = 64): Kamera => ({ tw, mitte: (x: number, y: number) => [x * tw, y * tw / 2] }) as unknown as Kamera;
+const kamera = (tw = 64): Kamera => ({  tw, mitte: (x: number, y: number) => [x * tw, y * tw / 2] }) as unknown as Kamera;
 const rohrBreite = (tw: number, typ: TypId): number => Math.max(1.5, tw * (KATALOG[typ].breite ?? 0.06) * 0.62);
 const leitung = (id: number, typ: TypId, x: number, y: number): Objekt => ({ id, typ, x, y, stufe: 1, bau: null, kasse_eur: 0 });
 const NETZ = { last_kw: new Map(), anschluss: new Map(), warm: new Set(), genutzt_kw: 0 } as unknown as Szene['netz'];
@@ -175,6 +177,27 @@ describe('NR25/NR29 Szenenschlüssel (AE-NR29-4)', () => {
 });
 function schild2(x: number, y: number, text: string, typ: TypId) { return { x, y, text, typ }; }
 
+describe('NR25/NR29 in der ganzen Szene (szene.ts)', () => {
+  it('Vorschlag und Trassenschild werden gezeichnet; ein Haus-kW-Schild, das das Trassenschild berührt, entfällt', () => {
+    const s = new Spiel(altesStartdorf(T0), () => T0);
+    s.ersteQuelleWaehlen('kessel'); s.neuBerechnen();
+    const k = new Kamera(); k.groesseSetzen(844, 390, 1); k.zentrieren(11, 12, 3);
+    expect(k.tw, 'Testaufbau: Kachel groß genug für Schilder').toBeGreaterThanOrEqual(44);
+    const bild = (teile: Partial<Szene>): string[] => {
+      const a = aufnahme();
+      zeichneSzene(a.m, k, { ...szene({ objekte: s.stand.objekte, innen: s.stand.innen, netz: s.netz, spiel: s, kw_anzeigen: true }), ...teile }, new Effekte(), 0);
+      return a.befehle.filter((z) => z.startsWith('fillText('));
+    };
+    // Im Zeichenmodus zeigen alle Häuser ihr kW-Schild; das Trassenschild liegt auf (12|14) und verdrängt genau dessen Schild
+    const haus = (b: string[]): number => b.filter((z) => z.startsWith('fillText(10 kW,')).length;
+    const ohne = haus(bild({}));
+    const mit = bild({ leistung_schilder: [{ x: 12, y: 14, text: '10 / 15 kW', typ: 'd25' }], bau_vorschlag: { felder: [vf(9, 14, 'd25')] } });
+    expect(mit.some((z) => z.startsWith('fillText(10,')), 'Trassenschild').toBe(true);
+    expect(mit.some((z) => z.startsWith('fillText(25,')), 'Größenmarke des Vorschlags').toBe(true);
+    expect(haus(mit), 'genau ein Haus-Schild entfällt').toBe(ohne - 1);
+  });
+});
+
 // ---------- Steuerung ----------
 interface St { szene(): Szene; stempeln(t: string): void; kontext(id: number | null): void; kamera: { mitte(x: number, y: number): [number, number]; feld(a: number, b: number): [number, number] } }
 const st = (u: EchteUmgebung): St => u.st as unknown as St;
@@ -233,6 +256,10 @@ describe('NR25/NR29 Steuerung füllt die Szene', () => {
       u.knoepfe().find((k) => k.isConnected && k.getAttribute('data-id') === 'radierer')!.click();
       expect(st(u).szene().bau_vorschlag, 'Radierer').toBeUndefined();
       expect(u.dom.html.querySelector('.vorschlag-kennzeile')?.hidden, 'Kennzeile weg').toBe(true);
+      u.knoepfe().find((k) => k.isConnected && k.getAttribute('data-id') === 'radierer')!.click();
+      expect(st(u).szene().bau_vorschlag, 'Radierer wieder aus').toBeDefined();
+      u.knoepfe().find((k) => k.isConnected && k.getAttribute('aria-label') === 'Schließen')!.click();
+      expect(st(u).szene().bau_vorschlag, 'Zeichenleiste zu → Vorschlag weg').toBeUndefined();
     }, { speicher: mitSchaltern({ vorschlag: true }) });
     const s2 = dorf();
     await echteSteuerung(s2, (u) => {
