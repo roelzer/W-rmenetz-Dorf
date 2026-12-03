@@ -28,7 +28,7 @@ Wärmenetze (Nahwärme): Erzeugung, Leitungen, Hausanschlüsse, Verluste, Speich
 - `docs/OFFENE_FRAGEN.md` – Fragen an Simon und „Nur Simon“-Liste
 - `docs/ENTSCHEIDUNGEN.md` – Entscheidungen des Projektleiters
 - `docs/DESIGN.md` – Spielstil und Oberfläche (Designer)
-- `.claude/freigaben.md` – Freigaben: technische trägt der Projektleiter nach Kritiker-Prüfung ein, fachliche nur Simon
+- `.claude/freigaben.md` – Freigaben: technische trägt der Projektleiter nach Kritiker-Prüfung ein, fachliche nach Simons Ja im Chat (Simon tippt keine Zeilen)
 
 ## Entscheidungslog
 Format: `Datum – Entscheidung – Grund`
