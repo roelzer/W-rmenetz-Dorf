@@ -19,7 +19,7 @@ function spiel(stufe: number, uhr = { t: T0 }): Spiel {
 
 describe('NR31 Werte', () => {
   it('test_nr31_1_werte: Plätze, Kosten, Bauzeit, Ziele, PV, Konstanten', () => {
-    expect([6, 7].map((i) => KATALOG.hz.plaetze![i])).toEqual([10, 12]);
+    expect([6, 7].map((i) => KATALOG.hz.plaetze![i])).toEqual([8, 8]); // Simon 2026-12-03: keine weiteren Plätze
     // die Tabelle trägt Simons Werte ohne den Spielfaktor (KONSTANTEN.kosten_faktor, wie alle Kosten im Katalog)
     expect([6, 7].map((i) => KATALOG.hz.kosten_eur![i])).toEqual([40000, 60000].map((k) => Math.round(k * KONSTANTEN.kosten_faktor)));
     expect([6, 7].map((i) => KATALOG.hz.bauzeit_s![i])).toEqual([800, 1000]);
@@ -107,5 +107,18 @@ describe('NR31 Designer-Mängel Heizhaus', () => {
     expect(geb).toContain('Math.min(0.1, 0.62 / Math.max(1, lv))');
     expect(kon).toContain("o.typ !== 'hz'");
     expect(kon).toContain('verkaufe eine Anlage, um eine andere einzubauen');
+  });
+});
+
+describe('NR31 größere Anlagen statt mehr Plätze', () => {
+  it('test_nr31_groessere_modelle: Modell 6/7 je Wärmeerzeuger ab Heizzentrale Stufe 7/8, Tabellen gleich lang', async () => {
+    const { erzeugerAbStufe } = await import('../src/core/freischaltung');
+    for (const t of ['kessel', 'wpg', 'ptk', 'pellet', 'gas', 'bhkw'] as const) {
+      const D = KATALOG[t];
+      expect([D.leistung_kw!.length, D.kosten_eur!.length, D.bauzeit_s!.length, D.grenze!.length]).toEqual([7, 7, 7, 7]);
+      expect(D.leistung_kw![5]).toBeGreaterThan(D.leistung_kw![4]);
+      expect(D.leistung_kw![6]).toBeGreaterThan(D.leistung_kw![5]);
+      expect([erzeugerAbStufe(t, 5), erzeugerAbStufe(t, 6), erzeugerAbStufe(t, 7)]).toEqual([6, 7, 8]);
+    }
   });
 });

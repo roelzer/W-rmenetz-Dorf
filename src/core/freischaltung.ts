@@ -83,7 +83,8 @@ export function neuBeiStufe(stufe: number): Merkmal[] {
 /** Jede Technologie startet auf ihrer Freischaltstufe. Größere Modelle folgen bis Stufe 6. */
 export function erzeugerAbStufe(t: TypId, modell: number): number {
   const start = abStufe(t);
-  const anzahl = KATALOG[t].leistung_kw?.length ?? 1;
+  const anzahl = Math.min(KATALOG[t].leistung_kw?.length ?? 1, 5);
   if (anzahl <= 1) return start;
+  if (modell > 5) return 6 + (modell - 5); // Modelle 6 und 7: Heizzentrale Stufe 7 und 8 (Simon 2026-12-03)
   return start + Math.floor((modell - 1) * (6 - start) / (anzahl - 1));
 }
