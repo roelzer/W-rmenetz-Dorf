@@ -6,6 +6,10 @@ import { WANDSTATION_TUTORIAL, type Spiel } from '../core/spiel';
 import { KEIN_FELD, feldVon } from '../core/feld';
 import type { Objekt } from '../core/typen';
 import type { Engstelle } from '../core/engstelle';
+import { leitungsLeistung, moeglichKw, trassenStuecke } from '../core/trassen';
+import { VERLUST_FREIGEGEBEN } from '../core/verlust';
+import { verlustAnteile, verlustLeistung_kw } from '../core/verlust-anzeige';
+import { verlustText, verlustWert, type VerlustTextId, type VerlustWerte } from '../core/verlust-texte';
 import { balken, chip, knopf, kasten, sperrChip, sperrHinweis, stepper, symbol, zeile, type Sperre } from './bausteine';
 import { ANSCHLUSS_GEPLANT, OHNE_ABSCHNITT_HINWEIS_HAUS, OHNE_STATION, RAND, ZIELE_OFFEN, abschnittSperre, abschnittSperreKurz, baugebietSperre, ersteSperre, geldSperre, helferSperre, stufenHinweis, stufenSperre, vertragSperre } from './sperrtexte';
 import { blattOeffnen, type Blatt } from './blatt';
@@ -21,6 +25,36 @@ import type { Ui } from './schnittstelle';
 import { zeitText } from '../render/gebaeude';
 
 const QUELLEN: TypId[] = ['kessel', 'pellet', 'gas', 'bhkw', 'wpg', 'ptk', 'pv', 'puffer', 'solar', 'sonde'];
+
+/**
+ * NR30 (DESIGN 16.7): Verlustzeile mit Info-Knopf; der Hinweis klappt unter der Zeile auf. Bei 0 keine Zeile – „0 %“ würde
+ * bei Altleitungen ohne Verlustmerkmal fachlich falsch behaupten, sie verlören nichts. Die Freigabe prüft der Aufrufer.
+ */
+/** Offene Hinweise überleben das Neuaufbauen des Blatts (die Heizzentrale baut sich laufend neu auf); Schlüssel = Zeilen-ID. */
+const hinweisOffen = new Set<string>();
+function verlustZeile(sp: Spiel, id: VerlustTextId, werte: VerlustWerte, zusatz?: VerlustWerte): HTMLElement[] {
+  if (!((werte.pct ?? werte.kw ?? 0) > 0)) return [];
+  const alt = sp.stand.objekte.some((l) => istLeitung(l.typ) && !l.geplant && l.mit_verlust !== true);
+  const hinweis = h('p', { class: 'gedaempft', hidden: true }, verlustText('HINWEIS_VEREINFACHT', { alt }));
+  hinweis.hidden = !hinweisOffen.has(id);
+  const info: HTMLButtonElement = h('button', { type: 'button', class: 'info-knopf', 'aria-label': `Info: ${verlustText(id)}`, 'aria-expanded': String(hinweisOffen.has(id)), 'data-ziel': 'verlust_info', onclick: () => {
+    hinweis.hidden = !hinweis.hidden;
+    if (hinweis.hidden) hinweisOffen.delete(id); else hinweisOffen.add(id);
+    info.setAttribute('aria-expanded', String(!hinweis.hidden));
+  } }, symbol('frage'));
+  // Geschützte Leerzeichen: „unter 1 kW“ darf auf 667 px nicht über zwei Zeilen brechen
+  const wert = verlustWert(werte).replace(/ /g, '\u00a0');
+  // T4 (Designer-Treue 2026-12-02): zweiter Wert gedämpft unter dem ersten (Heizzentrale: % oben, kW darunter)
+  const rechts: string | Node = zusatz ? h('span', { class: 'verlust-werte' }, wert, h('small', { class: 'gedaempft' }, verlustWert(zusatz).replace(/ /g, '\u00a0'))) : wert;
+  return [zeile(h('span', {}, verlustText(id), info), rechts), hinweis];
+}
+
+/** Heizzentrale: eine Zeile, Jahresanteil (%) oben, Leistung (kW) gedämpft darunter; ohne Prozent nur die kW. */
+function hzVerlustZeile(sp: Spiel): HTMLElement[] {
+  const kw = verlustLeistung_kw(sp.netz), pct = verlustAnteile(sp.netz, sp.stand.objekte).netz_pct;
+  // Ohne warmen Kunden wäre der Anteil 100 % (nichts verkauft): irreführend, dann nur die Leistung
+  return pct > 0 && sp.netz.warm.size > 0 ? verlustZeile(sp, 'NETZ', { pct }, kw > 0 ? { kw } : undefined) : verlustZeile(sp, 'NETZ_KW', { kw });
+}
 
 /** A88/F2: Kasten „Anfrage“ der Hauskarte – Satz des Kunden, Leistung vorher → nachher, Annehmen/Später (DESIGN.md 12.5/12.7). */
 export function anfrageKasten(sp: Spiel, o: Objekt, nachAktion: () => void): HTMLDivElement | null {
@@ -226,8 +260,8 @@ export class Kontext {
     if (!D.kosten_eur || !D.bauzeit_s) return;
     if (o.stufe >= sp.maxStufe(o)) {
       // gesperrt: deaktivierter Knopf mit Grund statt grauem Text an Knopfstelle (DESIGN.md 12.13 Punkt 5)
-      c.append(o.stufe >= KONSTANTEN.hoechststufe ? h('p', { class: 'gedaempft' }, 'Höchste Stufe erreicht.')
-        : h('div', { class: 'knopfreihe' }, knopf(`Stufe ${o.stufe + 1}`, () => undefined, '', { sperre: hzStufeSperre(o.stufe + 1, false) })));
+      if (o.stufe < KONSTANTEN.hoechststufe) c.append(h('div', { class: 'knopfreihe' }, knopf(`Stufe ${o.stufe + 1}`, () => undefined, '', { sperre: hzStufeSperre(o.stufe + 1, false) })));
+      else if (o.typ !== 'hz') c.append(h('p', { class: 'gedaempft' }, 'Höchste Stufe erreicht.')); // HZ: Hinweis steht schon im Zielkasten
       return;
     }
     const k = D.kosten_eur[o.stufe], zeit = D.bauzeit_s[o.stufe];
@@ -249,7 +283,8 @@ export class Kontext {
     c.append(chips);
     const st = stationHolen(o.station);
     const vlh = o.hauspuffer ? VOLLLASTSTUNDEN.mit_puffer_h : VOLLLASTSTUNDEN.ohne_puffer_h;
-    c.append(zeile('Jahresverbrauch', `${zahl((D.verbrauch_kwh_a ?? 0) * nutzungsfaktor(o))} kWh`), zeile('Anschlussleistung', `${kw(bedarfKw(o))} kW (÷ ${zahl(vlh)} h)`), ...stationZeilen(st, o));
+    c.append(zeile('Jahresverbrauch', `${zahl((D.verbrauch_kwh_a ?? 0) * nutzungsfaktor(o))} kWh`), zeile('Anschlussleistung', `${kw(bedarfKw(o))} kW (÷ ${zahl(vlh)} h)`),
+      ...(VERLUST_FREIGEGEBEN ? verlustZeile(sp, 'HAUS', { pct: verlustAnteile(n, sp.stand.objekte).haus_pct.get(o.id) ?? 0 }) : []), ...stationZeilen(st, o));
     const anfrage = anfrageKasten(sp, o, () => this.ui.geaendert());
     if (anfrage) c.append(anfrage);
     if (istKunde(o) && an) this.rechnungBereich(c, o); // A81: nur angeschlossene Kunden bekommen eine Rechnung
@@ -484,8 +519,9 @@ export class Kontext {
   }
 
   private leitung(c: HTMLElement, o: Objekt): void {
-    const sp = this.ui.spiel, n = sp.netz, D = KATALOG[o.typ], key = o.y * KONSTANTEN.feldanzahl + o.x;
-    const last = n.last_kw.get(key) ?? 0, kap = Math.round((D.kapazitaet_kw ?? 0) * n.spreizung_faktor);
+    const sp = this.ui.spiel, n = sp.netz, key = o.y * KONSTANTEN.feldanzahl + o.x;
+    // AE-NR25-1: Zahlen aus dem Kern wie das Kartenschild; geplante und unverbundene Leitungen zeigen „0 / möglich kW“.
+    const last = leitungsLeistung(n, key)?.last_kw ?? 0, kap = moeglichKw(n, o.typ);
     // Hauptleitung bis zum letzten Abzweig, danach Hausanschluss: Ab dem Abknick zum einzelnen Haus darf das Rohr kleiner sein.
     const kinder = new Map<number, number[]>();
     for (const [k, p] of n.eltern) if (p !== KEIN_FELD) kinder.set(p, [...(kinder.get(p) ?? []), k]);
@@ -510,7 +546,10 @@ export class Kontext {
       const info = bahnInfoKnopf(sp);
       if (info) c.append(kasten(nordHinweisText('KARTE_TITEL'), info));
     }
-    c.append(zeile('Last', `${zahl(last)} / ${kap} kW`), balken(kap ? last / kap : 0));
+    c.append(zeile('Last', `${zahl(last)} / ${zahl(kap)} kW`), balken(kap ? last / kap : 0));
+    // Geplante und unverbundene Leitungen liegen in keinem Trassenstück und bekommen deshalb keine Verlustzeile.
+    const trasse = VERLUST_FREIGEGEBEN ? trassenStuecke(n).find((t) => t.felder.includes(key)) : undefined;
+    if (trasse) c.append(...verlustZeile(sp, 'STUECK', { pct: verlustAnteile(n, sp.stand.objekte).stueck_pct(trasse.felder) }));
     // Fachprüfung A73: Unter 1 liegt der Faktor, wenn der Vorlauf so niedrig ist, dass bis 40 °C Rücklauf wenig Spreizung bleibt.
     if (n.spreizung_faktor > 1.01) c.append(h('p', { class: 'gedaempft' }, `Bei der Spreizung deines Netzes (kälterer Rücklauf) schafft die Leitung ${Math.round((n.spreizung_faktor - 1) * 100)} % mehr als nominal.`));
     else if (n.spreizung_faktor < 0.99) c.append(h('p', { class: 'gedaempft' }, `Der Vorlauf ist so niedrig, dass bis zum Rücklauf (mindestens ${MIN_RUECKLAUF_C} °C) wenig Spreizung bleibt – die Leitung schafft ${Math.round((1 - n.spreizung_faktor) * 100)} % weniger als nominal.`));
@@ -629,7 +668,7 @@ export class Kontext {
     });
     if (s.innen.length === 1 && !s.tutorial) k.append(h('p', { class: 'gedaempft' }, 'Beim Verkauf der letzten Anlage fällt ihre Wärmeleistung weg, bis Ersatz läuft.'));
     if (s.innen.length < plaetze) k.append(h('div', { class: 'knopfreihe' }, knopf('Wärmeerzeuger kaufen', () => this.ui.katalog('innen'), 'los')));
-    else k.append(h('p', { class: 'gedaempft' }, 'Kein Platz mehr im Heizhaus – baue erst die Heizzentrale aus.'));
+    else k.append(h('p', { class: 'gedaempft' }, o.stufe >= KONSTANTEN.heizzentrale_hoechststufe ? `Alle ${plaetze} Plätze belegt – verkaufe eine Anlage, um eine andere einzubauen.` : 'Kein Platz mehr im Heizhaus – baue erst die Heizzentrale aus.'));
     const sperreVorlauf = sp.sperrgrund('vorlauf'); // A88: gesperrt = Stepper deaktiviert, Grund darunter
     // DESIGN.md 12.20 R1/R2: Die Stufe geht vor dem Rand des Reglers (Regel 4)
     const vlStufe = sperreVorlauf ? stufenHinweis('vorlauf', `Den ${merkmalName('vorlauf')}`) : null;
@@ -669,7 +708,8 @@ export class Kontext {
         : pause > 0 ? `Pause · noch ${zeitText(Math.ceil(pause / 1000))}` : 'frei';
       hk.append(zeile(name, h('span', { class: a ? '' : 'gedaempft', 'data-live': `helfer-${name}` }, status)));
     }
-    c.append(ausbauZieleKasten(sp), k, vl, this.preisKasten(), pvk, hk, this.andiKasten(), bg, ...(sp.netz.strom_kw > 0 ? [zeile('Solarstrom', `${zahl(sp.netz.strom_kw)} kW · eingespeist ${zahl(sp.netz.einspeisung_kw)} kW`)] : []), zeile('Verfügbare Wärme', `${zahl(sp.netz.verfuegbar_kw)} kW`), zeile('Davon genutzt', `${zahl(sp.netz.genutzt_kw)} kW`));
+    c.append(ausbauZieleKasten(sp), k, vl, this.preisKasten(), pvk, hk, this.andiKasten(), bg, ...(sp.netz.strom_kw > 0 ? [zeile('Solarstrom', `${zahl(sp.netz.strom_kw)} kW · eingespeist ${zahl(sp.netz.einspeisung_kw)} kW`)] : []), zeile('Verfügbare Wärme', `${zahl(sp.netz.verfuegbar_kw)} kW`), zeile('Davon genutzt', `${zahl(sp.netz.genutzt_kw)} kW`),
+      ...(VERLUST_FREIGEGEBEN ? [...hzVerlustZeile(sp)] : []));
     this.ausbauKnopf(c, o);
     void groesse;
   }

@@ -1,9 +1,16 @@
 import type { Auftrag } from '../core/auftraege';
+import { bauVorschlagText } from '../core/bauvorschlag-text';
 import type { Spiel } from '../core/spiel';
+import { quelleReicht } from '../core/verlust-anzeige';
 import { h, zahl } from './dom';
-import { symbol } from './bausteine';
+import { knopf, sperren, symbol } from './bausteine';
 import type { SymbolName } from './symbole';
 import { KASSE_VOLL } from './sperrtexte';
+import { toast } from './toast';
+
+/** DESIGN.md 16.4: Hinweis beim Antippen des im Tutorial gesperrten Bauvorschlag-Schalters (12.19). */
+export const VORSCHLAG_NACH_TUTORIAL = 'Den Bauvorschlag gibt es nach dem Tutorial.';
+const VORLESEN_VORSCHLAG = 'Bauvorschlag anzeigen';
 
 /** A84 Treue Nr. 3: Monteur-Anzeige; auf schmalen Handys (unter 700 px) ohne „frei“, damit die Kapseln das Zahnrad nicht verdecken */
 export function monteurText(frei: number, gesamt: number, kurz: boolean): string {
@@ -18,6 +25,11 @@ export interface HudAktionen {
   geldfluss?(): void;
   kwUmschalten(): boolean;
   kwAn(): boolean;
+  /** NR25/NR29 (DESIGN 16.4): optional, damit Aufrufer ohne die neuen Schalter (z. B. Tests einzelner Blätter) gültig bleiben */
+  leistungUmschalten?(): boolean;
+  leistungAn?(): boolean;
+  vorschlagUmschalten?(): boolean;
+  vorschlagAn?(): boolean;
 }
 
 interface Pille { wurzel: HTMLElement; wert: HTMLElement; fuell: HTMLElement; }
@@ -48,8 +60,15 @@ export class Hud {
   private runde: HTMLElement;
   private zoom: HTMLElement;
   private kwKnopf!: HTMLButtonElement;
+  private leistungKnopf: HTMLButtonElement | null = null;
+  private vorschlagKnopf: HTMLButtonElement | null = null;
+  /** DESIGN 16.5: Kennzeile des Vorschlags als Kapsel unten neben der Schalter-Gruppe (nicht tippbar) */
+  private kennzeile = h('div', { class: 'vorschlag-kennzeile', hidden: '' });
+  private kzZeile = h('span');
+  private kzWarnText = h('span');
+  private kzWarnung = h('div', { class: 'kz-warnung', hidden: '' });
   /** Zustand des kW-Schalters im Knopf spiegeln */
-  kwZeigen(an: boolean): void { this.kwKnopf.setAttribute('aria-pressed', String(an)); this.kwKnopf.classList.toggle('aus', !an); }
+  kwZeigen(an: boolean): void { schalterZeigen(this.kwKnopf, an); }
   private links: HTMLElement;
   private pillen: HTMLElement;
   private besuch: HTMLButtonElement;
@@ -72,11 +91,37 @@ export class Hud {
     this.geld.wurzel.setAttribute('data-ziel', 'geld_pille');
     this.waerme.wurzel.setAttribute('data-ziel', 'waerme_pille');
     this.runde = h('div', { class: 'runde' }, this.besuch, bauen);
-    this.kwKnopf = h('button', { type: 'button', class: 'zoomknopf kwknopf', 'aria-label': 'Verbrauch der Häuser anzeigen', 'aria-pressed': String(a.kwAn()), onclick: () => this.kwZeigen(a.kwUmschalten()) }, 'kW');
+    this.kwKnopf = h('button', { type: 'button', class: 'zoomknopf ansicht kwknopf', 'aria-label': 'Verbrauch der Häuser anzeigen', 'aria-pressed': String(a.kwAn()), onclick: () => this.kwZeigen(a.kwUmschalten()) }, 'kW');
     this.kwZeigen(a.kwAn());
     // A77 (Simon): keine Knöpfe für Zoomen und Drehen – das geht mit zwei Fingern (am Rechner Mausrad, mittlere Maustaste, Q/E); nur der kW-Schalter bleibt.
-    this.zoom = h('div', { class: 'zoom' }, this.kwKnopf);
-    this.wurzel.append(this.links, this.pillen, this.zoom, this.runde);
+    // DESIGN 16.4: Spalte von unten kW · Leistung je Trasse · Bauvorschlag (der nur bei offener Zeichenleiste, stil.css)
+    if (a.vorschlagUmschalten && a.vorschlagAn) {
+      const umschalten = a.vorschlagUmschalten, an = a.vorschlagAn;
+      // knopf() bringt das Verhalten gesperrter Knöpfe mit (12.19: Hinweis und Wackeln statt Aktion), die Form ist die der Schalter
+      const k = knopf(symbol('vorschlag'), () => {
+        const jetzt = umschalten();
+        schalterZeigen(k, jetzt);
+        toast(jetzt ? 'Bauvorschlag an' : 'Bauvorschlag aus – du zeichnest frei.');
+      });
+      k.className = 'zoomknopf ansicht vorschlagknopf';
+      k.setAttribute('aria-label', VORLESEN_VORSCHLAG);
+      schalterZeigen(k, an());
+      this.vorschlagKnopf = k;
+    }
+    if (a.leistungUmschalten && a.leistungAn) {
+      const umschalten = a.leistungUmschalten;
+      const k: HTMLButtonElement = h('button', { type: 'button', class: 'zoomknopf ansicht leistungknopf', 'aria-label': 'Leistung je Leitung anzeigen', onclick: () => {
+        const jetzt = umschalten();
+        schalterZeigen(k, jetzt);
+        toast(`Leistung je Leitung: ${jetzt ? 'an' : 'aus'}`);
+      } }, symbol('leistung'));
+      schalterZeigen(k, a.leistungAn());
+      this.leistungKnopf = k;
+    }
+    this.zoom = h('div', { class: 'zoom' }, this.vorschlagKnopf, this.leistungKnopf, this.kwKnopf);
+    this.kzWarnung.append(this.kzWarnText);
+    this.kennzeile.append(h('div', { class: 'kz-zeile' }, symbol('vorschlag'), this.kzZeile), this.kzWarnung);
+    this.wurzel.append(this.links, this.pillen, this.zoom, this.runde, this.kennzeile);
   }
 
   /** Ein- und Ausblenden für Startwahl und Besuch (S1, S7). */
@@ -93,6 +138,32 @@ export class Hud {
     this.auftragKarte.classList.toggle('versteckt', an);
     this.besuch.classList.toggle('versteckt', an);
     this.kwKnopf.classList.toggle('versteckt', an);
+    this.leistungKnopf?.classList.toggle('versteckt', an);
+    const v = this.vorschlagKnopf;
+    if (!v) return;
+    v.classList.toggle('versteckt', an);
+    // Ausgeblendet UND gesperrt (DESIGN 16.4): falls der Schalter doch erreichbar ist, erklärt er sich statt umzuschalten
+    v.querySelector('.ansicht-schloss')?.remove();
+    if (an) {
+      sperren(v, VORSCHLAG_NACH_TUTORIAL);
+      v.setAttribute('aria-label', `${VORLESEN_VORSCHLAG}, gesperrt, nach dem Tutorial`);
+      v.append(symbol('schloss', 'sym ansicht-schloss'));
+    } else {
+      v.removeAttribute('aria-disabled');
+      v.setAttribute('aria-label', VORLESEN_VORSCHLAG);
+    }
+  }
+
+  /** Kennzeile des Bauvorschlags (DESIGN 16.5); `null` = Kapsel weg. Warnung „zu dünn“ mit Warndreieck, sonst mit Schloss
+   *  (Stufe bzw. Leitungsgrenze – beides löst erst der Ausbau der Heizzentrale). */
+  vorschlagZeigen(v: Parameters<typeof bauVorschlagText>[0]): void {
+    const { zeile, warnung } = bauVorschlagText(v);
+    this.kennzeile.hidden = zeile === '';
+    this.kzZeile.textContent = zeile;
+    this.kzWarnung.hidden = warnung === null;
+    this.kzWarnText.textContent = warnung ?? '';
+    this.kzWarnung.querySelector('.sym')?.remove();
+    if (v && warnung !== null) this.kzWarnung.prepend(symbol(v.zuleitung_reicht ? 'schloss' : 'warndreieck'));
   }
 
   geldPillePunkt(): [number, number] {
@@ -124,7 +195,8 @@ export class Hud {
     if (this.geld.wurzel.tagName === 'BUTTON') this.geld.wurzel.setAttribute('aria-label', `Geldfluss öffnen. Kontostand: ${sp.testwaehrungUnbegrenzt ? 'unbegrenzt' : zahl(s.geld_eur)} Euro${kasseVoll ? ` – ${KASSE_VOLL}` : ''}`);
     const da = n.verfuegbar_kw, gebraucht = n.genutzt_kw;
     this.setze(this.waerme, `${zahl(gebraucht)}/${zahl(da)} kW`, da > 0 ? gebraucht / da : 0, `Wärme: ${zahl(gebraucht)} von ${zahl(da)} Kilowatt genutzt. Bedarf ${zahl(n.bedarf_kw)} Kilowatt`);
-    this.waerme.wurzel.classList.toggle('mangel', n.bedarf_kw > da + 0.01);
+    // F2b: Warnfarbe auch, wenn die Quelle Bedarf und Rohrverlust zusammen nicht schafft (ohne Verlust wie bisher)
+    this.waerme.wurzel.classList.toggle('mangel', !quelleReicht(n));
     const ruf = sp.ruf_pct();
     this.setze(this.ruf, `${zahl(ruf)} %`, ruf / 100, `Ruf ${zahl(ruf)} Prozent`);
     this.ruf.wurzel.classList.toggle('schlecht', ruf < 45);
@@ -143,3 +215,8 @@ export class Hud {
   }
 }
 
+/** DESIGN 16.4: an = eingedrückt (`aria-pressed`), aus = Schrägstrich über dem Symbol (Klasse `aus`, stil.css), nicht blass. */
+function schalterZeigen(k: HTMLButtonElement, an: boolean): void {
+  k.setAttribute('aria-pressed', String(an));
+  k.classList.toggle('aus', !an);
+}

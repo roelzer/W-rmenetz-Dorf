@@ -17,7 +17,7 @@ function lageAnwenden(): void {
   const st = wurzel.style;
   if (nebenBlatt?.popup) {
     st.setProperty('top', `${m.toast_stapel_luecke}px`); st.setProperty('bottom', 'auto');
-    st.setProperty('width', '100%'); st.setProperty('--toast-max', `${Math.min(m.toast_max_breite, breite - 2 * m.toast_rand)}px`);
+    st.setProperty('left', '0px'); st.setProperty('width', '100%'); st.setProperty('--toast-max', `${Math.min(m.toast_max_breite, breite - 2 * m.toast_rand)}px`);
     return;
   }
   // Breite statt linker Kante: Beim Einschieben (tafel-ein) ist das Blatt kurz verschoben, die Breite stimmt schon.
@@ -25,15 +25,18 @@ function lageAnwenden(): void {
   const blatt_px = nebenBlatt ? nebenBlatt.wurzel.getBoundingClientRect().width : 0;
   const seitlich = blatt_px > 0 && blatt_px < breite;
   const frei_px = seitlich ? breite - blatt_px : breite;
+  // DESIGN 16.6: Neben der Zeichenleiste steht unten links die Schalter-Gruppe (Rand + Schalter + Lücke wie neben dem Blatt) –
+  // die freie Fläche der Meldung beginnt rechts davon, sonst läge sie über Schaltern und Kennzeile.
+  const ab_px = seitlich && nebenBlatt?.wurzel.classList.contains('zeichenleiste') ? T.groesse_px.rand_bildschirm + m.ansicht_schalter + m.toast_rand : 0;
   // ohne Blatt bleiben Bauen-Knopf und Zoom frei (176 px), neben dem Blatt 12 px Abstand je Seite
-  const max_px = Math.min(m.toast_max_breite, seitlich ? frei_px - 2 * m.toast_rand : breite - 176);
+  const max_px = Math.min(m.toast_max_breite, seitlich ? frei_px - ab_px - 2 * m.toast_rand : breite - 176);
   let oben_px = hoehe - m.toast_rand;
   for (const e of document.querySelectorAll<HTMLElement>('#sprecher, #anleiter, .banner, .update-hinweis')) {
     const r = e.getBoundingClientRect();
     if (r.height > 0 && r.left < frei_px) oben_px = Math.min(oben_px, r.top - m.toast_stapel_luecke);
   }
   st.setProperty('top', 'auto'); st.setProperty('bottom', `${hoehe - oben_px}px`);
-  st.setProperty('width', `${frei_px}px`); st.setProperty('--toast-max', `${max_px}px`);
+  st.setProperty('left', `${ab_px}px`); st.setProperty('width', `${frei_px - ab_px}px`); st.setProperty('--toast-max', `${max_px}px`);
 }
 
 /** blatt.ts: ein Blatt hat sich geöffnet (`null` = geschlossen) – eine stehende Meldung gleitet in die neue Lage (12.17). */

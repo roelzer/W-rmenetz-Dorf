@@ -1,3 +1,4 @@
+import { trassenUebergang } from '../src/core/netz';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -110,7 +111,7 @@ describe('NR27 pruefen: alte Stände laden auf Stufe 1, 5, 6', () => {
     for (const y of [-1, -2, -3]) expect(sp.platzieren('d110', 10, y), `(10|${y})`).toEqual({ ok: true });
     // Anschluss an die gebaute Leitung (10|0) herstellen (Trassenübergang, A-Regel vor NR27: standardmäßig getrennt)
     const an = sp.stand.objekte.find((o) => o.x === 10 && o.y === -1)!, alt0 = sp.stand.objekte.find((o) => o.x === 10 && o.y === 0)!;
-    expect(sp.trassenUmschalten(an.id, alt0.id).ok).toBe(true);
+    expect(trassenUebergang(an, alt0), 'Querung dockt an die alte Leitung an').toBe(true);
     expect(sp.abschnittAbschliessen().ok).toBe(true);
     expect(sp.materialBestellen()).toEqual({ ok: true });
     const a = sp.stand.abschnitt!;

@@ -359,3 +359,19 @@ Format: `- Datum | was entschieden | warum | was es kostet, wenn es falsch ist`
 2026-11-23 – Fix-Runde NR27 abgeschlossen (Oberfläche, Darstellung, Re-Review-Nachbesserung, 2659 Tests grün) – Projektleiter
 2026-11-23 – Erklärkarte M4/W1 (Satz „Preis und Bauzeit sind im Spiel vereinfacht“ bei 667×375 verdeckt) bewusst zurückgestellt: Karte erscheint erst mit Fachtext-Freigabe, kein Spieler sieht sie heute; vor der Freigabe Tester (Bildspalten-Test anpassen) → Designer (Abstände/Ausblendung) → Entwickler. Patch liegt als Vorschlag beim Entwickler-Bericht – Projektleiter
 2026-11-23 – Produktprüfung NR27 Gelb: a–c, e–g erfüllt, d wegen ausgeschalteter Fachtexte nicht bewertbar; Wünsche (Preis schon beim Zeichnen, veraltete Meldung nach „Abschließen“) später – Projektleiter
+
+2026-11-30 – NR30 Verluste: Simon „passt“ zu Vorschlag: nur für neu gebaute Leitungen (Altstände unverändert), Verlust über die Betriebskosten der laufenden Quellen (Aufschlag auf genutzt_kw, keine neuen Preise; physikalisch: verlorene Wärme muss erzeugt werden), Anzeige „Verlust in %“ je Haus/Trasse; VORLAUF.ersparnis_je_k nicht doppelt zählen – Projektleiter nach Simon
+2026-11-30 – NR29 Bauvorschlag-Leitung: Simon „passt“: schaltbar (zusammen mit NR25 Leistungsanzeige), erst nach dem Tutorial, Straße als Weg; Simon: „den Strang bis zum letzten Haus bis zum Ende“ – der Vorschlag reicht durchgehend bis zum Ende des Strangs am letzten Haus (nicht nur bis zum nächsten) – Projektleiter nach Simon
+2026-11-30 – Geburtstagstafel zurückgestellt (Entwurf bleibt als Archiv in docs/entwuerfe und DESIGN §15, nichts gebaut, keine Erinnerung mehr) – Simon: „nimm die Geburtstagstafel wieder raus, hab ich grad keinen Kopf dafür“
+2026-11-30 – NR30 F2a Vorlauf: Simon „Verluste sollen sich auch an Vor- und Rücklaufanpassungen anpassen“ → Verlust rechnet mit der eingestellten mittleren Temperatur (Vorlauf − Spreizung/2), also Variante (a); Rest-Doppelzählung mit den 1,2 % je K bleibt bewusst (bei neuen Leitungen), im Bauplan so benannt – Simon
+2026-11-30 – NR30 F2b: Verlust zählt auch bei „Reicht die Quelle?“ in echten kW ohne Jahresfaktor (Variante b; neue Regel AE-NR30-5, Architekt-Vorarbeit nötig) – Simon
+2026-11-30 – NR30 F2c: echte Werte, kein Verstärkungsfaktor (a) – Simon
+2026-11-30 – NR25/NR29 F3: zwei getrennte Schalter nebeneinander (Bauvorschlag an, Leistungsanzeige aus) – Simon
+
+## 2026-12-02 – Simon: „alles nach deinen Vorschlägen erstmal“
+- Querung dockt automatisch an die Dorfstraße (10|0) an; Weiterbau am Querungsende (10|−4 …) ist sofort dieselbe Trasse (Solo-Fix, Netz hinter der Bahn kalt). Dorf-Trassenregel unverändert.
+- Heizzentrale Stufe 7/8: kein Schnellschuss – hoechststufe 6 steuert Neubaugebiet, Ausbauziele, Altstände. Eigener Auftrag NR31 mit Bauplan (Vorschlag unten in OFFENE_FRAGEN). Bis dahin keine Änderung.
+- Bauvorschlag in der Sackgasse: bleibt wie gebaut (Regeln eingehalten), im Produktprüfer bewerten.
+- NR30 F1 Dämmklasse: Platzhalter „kleinste Mantelgröße je Größe“ bleibt, im Spiel „vereinfacht“. S1: Warntext reicht vorläufig. S3: kein Wissenssatz. Die Freigabezeile „NR30-Verluste“ trägt weiter nur Simon ein (Schalter VERLUST_FREIGEGEBEN bleibt false).
+- Designer-Nacharbeit T2, T3, T4, T5 gebaut; T1 (Schild weicht Hausblase aus) folgt.
+- 2026-12-03 – Heizzentrale Stufe 7/8 ohne zusätzliche Plätze (bleibt 8), stattdessen größere Wärmeerzeuger (Modell 6/7) ab Stufe 7/8 – Simon: „nicht noch mehr Kessel, nur größere“

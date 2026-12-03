@@ -859,3 +859,77 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-11-26 09:26 | ▶ | entwickler | Objekt-Nummer beim Laden anheben |
 | 2026-11-26 09:27 | ■ 🟡 | reviewer | 🟡 **Freigegeben mit einer Bedingung.** Die Härtung und das Geburtstagsschild machen, was verlangt war. Geld und Bauten gehen in keinem Fall verloren, den ic ([Bericht](docs/pruefberichte/20261126-092749-reviewer-aa3e6e5ce0b3e5061.md)) |
 | 2026-11-26 09:32 | ■ 🟢 | entwickler | 🟢 **Status: FERTIG**  ([Bericht](docs/pruefberichte/20261126-093208-entwickler-a81d99fca32f1725c.md)) |
+| 2026-11-26 10:07 | ▶ | designer | Designer: Entwurf Werbetafel Geburtstage |
+| 2026-11-26 10:24 | ■ 🟡 | designer | 🟡 Der Entwurf ist fertig und committet (7d96650 auf Branch claude/hopeful-cori-3pa92y). Zwei Punkte brauchen noch eine Entscheidung: der Datenschutz der Gebu ([Bericht](docs/pruefberichte/20261126-102411-designer-af25f5328fc95c962.md)) |
+| 2026-11-30 07:25 | ▶ | rechercheur | Recherche realistische Leitungsführung |
+| 2026-11-30 07:32 | ■ 🟡 | rechercheur | STATUS: BLOCKIERT (Kontext voll). Ampel 🟡. Das Dokument ist geschrieben, aber NICHT committet. Ich habe in diesem Lauf kein Bash-Werkzeug (nur Lesen, Suchen, ([Bericht](docs/pruefberichte/20261130-073211-rechercheur-aa865b70275a766c5.md)) |
+| 2026-11-30 07:32 | ▶ | rechercheur | Gegenprüfung Leitungsführung |
+| 2026-11-30 07:37 | ■ 🟡 | rechercheur | Ampel: GELB. Die Gegenprüfung ist geschrieben, aber NICHT committet: ich hatte kein Bash und damit kein git. Bitte den Commit machen, nur diese Datei: /home/us ([Bericht](docs/pruefberichte/20261130-073734-rechercheur-a4293fd8aa60ab990.md)) |
+| 2026-11-30 07:41 | ▶ | rechercheur | Recherche Wärmeverlust Enerpipe je Größe |
+| 2026-11-30 07:47 | ■ 🟡 | rechercheur | Ampel: GELB. Die Dokumentdatei ist /home/user/W-rmenetz-Dorf/docs/recherche/verluste-enerpipe.md. Ich hatte kein Bash und habe nichts committet, das macht der P ([Bericht](docs/pruefberichte/20261130-074733-rechercheur-a4627fc7681d6b7d2.md)) |
+| 2026-11-30 07:56 | ▶ | rechercheur | Gegenprüfung Verluste Enerpipe |
+| 2026-11-30 07:56 | ▶ | architekt | Architekt-Plan NR25/NR29/NR30 |
+| 2026-11-30 08:03 | ■ 🟡 | rechercheur | Ampel: GELB. Die Kernzahlen der Recherche stimmen. Die genutzte ENERPIPE-Ausgabe ist aber veraltet, und die Spielformel hat eine Falle. Ich habe keinen Commit g ([Bericht](docs/pruefberichte/20261130-080327-rechercheur-ae2abea308f28c748.md)) |
+| 2026-11-30 08:08 | ■ 🟡 | architekt | 🟡 GELB – Der Plan steht und ist committet (ee6a1b0). Drei Dinge fehlen noch, bevor gebaut werden kann: Simon muss eine Fachfrage beantworten (welche Dämmk ([Bericht](docs/pruefberichte/20261130-080822-architekt-a68b0f696103ef213.md)) |
+| 2026-11-30 08:08 | ▶ | kritiker | Kritiker-Probe Bauplan NR25/29/30 |
+| 2026-11-30 08:14 | ■ 🟡 | kritiker | 🟡 GELB – Kritiker-Prüfung Bauplan NR25 · NR29 · NR30 (docs/bauplaene/NR25-29-30.md, Fassung 1)  ([Bericht](docs/pruefberichte/20261130-081451-kritiker-a030a71b7777a27e0.md)) |
+| 2026-11-30 08:15 | ▶ | architekt | Bauplan NR25/29/30 überarbeiten |
+| 2026-11-30 08:23 | ■ 🟡 | architekt | 🟡 GELB – Der Bauplan ist überarbeitet (jetzt Fassung 2). Alle Kritiker-Befunde und Rückfragen sind eingearbeitet und als Commit 2f13dfc gespeichert (nich ([Bericht](docs/pruefberichte/20261130-082319-architekt-ade159730406ddaf0.md)) |
+| 2026-11-30 08:33 | ▶ | architekt | Architekt: Bauplan nach F2-Antworten |
+| 2026-11-30 08:33 | ▶ | designer | Designer D1: Vorschlag, Schilder, Schalter |
+| 2026-11-30 08:38 | ■ 🟢 | architekt | 🟢 **Grün.** Simons vier Antworten stehen jetzt im Bauplan und im Architektur-Dokument. Die Wege, die er nicht gewählt hat, sind gestrichen. Die neue Regel  ([Bericht](docs/pruefberichte/20261130-083847-architekt-aca9494fb8e022d53.md)) |
+| 2026-11-30 08:38 | ▶ | kritiker | Kritiker: Fassung 3 gegenprüfen |
+| 2026-11-30 08:42 | ■ 🟡 | kritiker | 🟡 Gegenprüfung Bauplan NR25-29-30, Fassung 3 (nur die vier Punkte, 17 Werkzeugaufrufe)  ([Bericht](docs/pruefberichte/20261130-084233-kritiker-a3b2164b0c81cb9ef.md)) |
+| 2026-11-30 08:42 | ▶ | entwickler | Entwickler P1 Leistungsanzeige-Kern |
+| 2026-11-30 08:42 | ▶ | entwickler | Entwickler P2 Bauvorschlag-Kern |
+| 2026-11-30 08:48 | ■ 🟡 | designer | 🟡 D1 ist fertig und committet (04f618b), mit drei offenen Bitten an dich. Ohne sie ist P4 nur mit Einschränkungen baubar.  ([Bericht](docs/pruefberichte/20261130-084804-designer-ac7a504ac5aca20a5.md)) |
+| 2026-11-30 08:54 | ■ 🟢 | entwickler | 🟢 **Status: FERTIG**  ([Bericht](docs/pruefberichte/20261130-085449-entwickler-abfe673ad2dacf531.md)) |
+| 2026-11-30 08:54 | ▶ | reviewer | Reviewer Paket P1 |
+| 2026-11-30 08:59 | ■ 🟢 | reviewer | 🟢 **Freigegeben: P1 (NR25 Kern, Leistung je Leitung und Trassenstück)**  ([Bericht](docs/pruefberichte/20261130-085915-reviewer-ab1eb9079a9545998.md)) |
+| 2026-11-30 09:03 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Grund: Kontext voll) 🔴, aber nah an fertig  ([Bericht](docs/pruefberichte/20261130-090356-entwickler-ad16c2f9a9d761b7d.md)) |
+| 2026-11-30 09:04 | ▶ | entwickler | Entwickler P2: Selbstprüfung abschließen |
+| 2026-11-30 09:21 | ■  | entwickler | **Status: FERTIG_MIT_BEDENKEN** (gelb)  ([Bericht](docs/pruefberichte/20261130-092123-entwickler-ad01aa13f43660a17.md)) |
+| 2026-11-30 09:21 | ▶ | reviewer | Reviewer Paket P2 |
+| 2026-11-30 09:32 | ■ 🔴 | reviewer | 🔴 Ampel ROT: Nachbesserung nötig, ein Befund „Wichtig“, der Aufwand ist klein  ([Bericht](docs/pruefberichte/20261130-093241-reviewer-a2cf4cbeeee301587.md)) |
+| 2026-11-30 09:32 | ▶ | entwickler | Entwickler P2 Fix-Runde |
+| 2026-11-30 09:45 | ⚠ | entwickler | Fertigmeldung ohne Beleg zurückgewiesen |
+| 2026-11-30 09:45 | ■ 🟢 | entwickler | **Status: FERTIG 🟢**  ([Bericht](docs/pruefberichte/20261130-094541-entwickler-a720c2e4452cb5996.md)) |
+| 2026-11-30 09:45 | ▶ | reviewer | Reviewer Nachprüfung P2 |
+| 2026-11-30 09:48 | ■ 🟢 | reviewer | 🟢 Nachprüfung P2-Fix (Worktree agent-a720c2e4452cb5996, Branch p2-fix, Diff 588b181..0d7cc15): freigegeben  ([Bericht](docs/pruefberichte/20261130-094820-reviewer-af156f1d8162e52db.md)) |
+| 2026-11-30 09:49 | ▶ | tester | Tester-Vorarbeit P3/P4 |
+| 2026-11-30 09:49 | ▶ | fachpruefer | Fachprüfer Wortlaut Texte NR25/29/30 |
+| 2026-11-30 09:55 | ■ 🔴 | fachpruefer | 🔴 **Fachprüfung (Modus plan) der Spieltexte und Zahlen für NR25, NR29 und NR30, vor dem Bau**  ([Bericht](docs/pruefberichte/20261130-095558-fachpruefer-a5b3ff6a5a03078ba.md)) |
+| 2026-11-30 10:05 | ■ 🟡 | tester | 🟡 Gelb: Beide Vorarbeiten sind fertig, committet und registriert. Gelb, weil die Browser-Abnahme schon vor meiner Änderung rot war. 14 Prüfpunkte schlagen  ([Bericht](docs/pruefberichte/20261130-100558-tester-ae6bcba1a4e6b51a8.md)) |
+| 2026-11-30 10:06 | ▶ | entwickler | Entwickler P3 Verlust-Kern |
+| 2026-11-30 10:06 | ▶ | entwickler | Entwickler P4 Darstellung |
+| 2026-11-30 10:13 | ■ 🔴 | entwickler | 🔴 Status: BLOCKIERT (Kontext voll). P4 ist nur zu einem kleinen Teil gebaut.  ([Bericht](docs/pruefberichte/20261130-101329-entwickler-ab8011194ca7f4feb.md)) |
+| 2026-11-30 10:13 | ▶ | entwickler | Entwickler P4a Schalter und Meldung |
+| 2026-11-30 10:19 | ■ 🔴 | entwickler | ## Status: BLOCKIERT (Kontext voll), Ampel 🔴. Der Code ist fertig und grün, nur die Selbstprüfung fehlt noch  ([Bericht](docs/pruefberichte/20261130-101942-entwickler-a89bb6c7a4734607b.md)) |
+| 2026-11-30 10:19 | ▶ | entwickler | Entwickler P3: Selbstprüfung abschließen |
+| 2026-11-30 10:28 | ■ 🔴 | entwickler | Status: BLOCKIERT (Grund: Kontext voll). Ampel: 🔴. Gebaut ist alles. Was fehlt, sind die Selbstprüfung und der Blick auf die Bilder.  ([Bericht](docs/pruefberichte/20261130-102836-entwickler-af1374f0183bfe0ce.md)) |
+| 2026-11-30 10:28 | ▶ | entwickler | Entwickler P4a: Selbstprüfung abschließen |
+| 2026-11-30 10:34 | ■ 🟡 | entwickler | ## 🟡 Status: FERTIG_MIT_BEDENKEN  ([Bericht](docs/pruefberichte/20261130-103440-entwickler-a283119038e316ce0.md)) |
+| 2026-11-30 10:34 | ▶ | reviewer | Reviewer Paket P3 |
+| 2026-11-30 10:40 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN.** Paket P4a ist fertig. Das Bedenken betrifft die Breite der Kennzeile: Ich weiche dafür bewusst von einem Wert im Gestaltu ([Bericht](docs/pruefberichte/20261130-104030-entwickler-a2e6afe1c2732b109.md)) |
+| 2026-11-30 10:40 | ▶ | reviewer | Reviewer Paket P4a |
+| 2026-11-30 10:41 | ■  | reviewer | Ampel: GRÜN, freigegeben. Paket P3 (NR30, Wärmeverlust der Leitungen im Spielkern) kann gemergt werden.  ([Bericht](docs/pruefberichte/20261130-104110-reviewer-a901bc536d194687f.md)) |
+| 2026-11-30 10:49 | ■ 🟡 | reviewer | 🟡 **Teilpaket P4a (Schalter-Gruppe, Kennzeile, Meldefläche): freigegeben mit kleinen Punkten.** Ich habe keinen kritischen und keinen wichtigen Befund gefun ([Bericht](docs/pruefberichte/20261130-104913-reviewer-a929a864c86494c7d.md)) |
+| 2026-12-02 13:27 | ▶ | entwickler | Entwickler P4b Karte: Vorschlag, Schilder |
+| 2026-12-02 13:28 | ▶ | entwickler | Entwickler P5 Verlust-Anzeige |
+| 2026-12-02 13:46 | ■ 🟡 | entwickler | 🟡 **FERTIG_MIT_BEDENKEN.** Der Bau steht und ist getestet. Bedenken gibt es zu zwei Abweichungen vom Auftrag (Punkte 1 und 2 unter „Bedenken“) und zu ein ([Bericht](docs/pruefberichte/20261202-134640-entwickler-a417d97ae82941100.md)) |
+| 2026-12-02 13:46 | ▶ | reviewer | Review P4b Karte |
+| 2026-12-02 13:47 | ■ 🟡 | entwickler | 🟡 **Status: FERTIG_MIT_BEDENKEN**  ([Bericht](docs/pruefberichte/20261202-134754-entwickler-a8a326934ba7d64bc.md)) |
+| 2026-12-02 13:48 | ▶ | reviewer | Review P5 Verlust-Anzeige |
+| 2026-12-02 13:55 | ■ 🟡 | reviewer | Ampel: GELB – freigegeben mit kleinen Punkten (in deiner Zweiteilung: GRÜN, nichts blockiert den Merge)  ([Bericht](docs/pruefberichte/20261202-135505-reviewer-aaea9b64f87a0667a.md)) |
+| 2026-12-02 13:57 | ■ 🔴 | reviewer | 🔴 **ROT – eine kleine Nachbesserung nötig.** Paket P4b (Bauvorschlag und Leistungsschilder auf der Karte) ist sauber gebaut und erfüllt den Plan. Ein Tes ([Bericht](docs/pruefberichte/20261202-135719-reviewer-a1ef647c5308b85c7.md)) |
+| 2026-12-02 14:01 | ▶ | designer | Designer Treue-Prüfung NR25/29/30 |
+| 2026-12-02 14:17 | ■ 🟡 | designer | GELB – NR25, NR29 und NR30 sind so gebaut wie entworfen. Ich habe 5 Mängel gefunden, keiner blockiert. Den Code habe ich nicht angefasst.  ([Bericht](docs/pruefberichte/20261202-141758-designer-abd42503a5a87a990.md)) |
+| 2026-12-02 14:32 | ▶ | produktpruefer | Produktprüfer NR25/29/30 |
+| 2026-12-02 14:40 | ■ 🟡 | produktpruefer | **Ampel: 🟡 gelb.** NR25, NR29 und der Bahn-Fix laufen, mit kleinen Mängeln. NR30 habe ich nicht abgenommen: die Prüfung mit gesetztem Schalter habe ich nic ([Bericht](docs/pruefberichte/20261202-144000-produktpruefer-a565d58edf8d165f5.md)) |
+| 2026-12-02 14:40 | ■ 🟡 | produktpruefer | **Ampel: 🟡 gelb.** NR25, NR29 und der Bahn-Fix laufen, mit kleinen Mängeln. NR30 habe ich nicht abgenommen: die Prüfung mit gesetztem Schalter habe ich nic ([Bericht](docs/pruefberichte/20261202-144017-produktpruefer-a565d58edf8d165f5.md)) |
+| 2026-12-02 16:38 | ▶ | produktpruefer | Abnahme NR30 Verluste |
+| 2026-12-02 16:46 | ■ 🟡 | produktpruefer | AMPEL GELB. Die Rechnung und die Altstände sind in Ordnung. Zwei Anzeigefehler stehen aber noch offen. Der Info-Knopf in der Heizzentrale klappt von selbst wie ([Bericht](docs/pruefberichte/20261202-164602-produktpruefer-a09a8ee55f06e7d1f.md)) |
+| 2026-12-02 16:50 | ▶ | architekt | Architekt NR31 Heizzentrale Stufe 7/8 |
+| 2026-12-02 16:59 | ■ 🟢 | architekt | 🟢 GRÜN – NR31 (Heizzentrale Stufe 7 und 8) ist klein und lässt sich sicher bauen  ([Bericht](docs/pruefberichte/20261202-165950-architekt-a0c254beea622f1bc.md)) |
+| 2026-12-02 17:04 | ▶ | designer | Designer Heizhaus Stufe 7/8 |
+| 2026-12-02 17:11 | ■ 🟡 | designer | 🟡 **Gelb: NR31 funktioniert, aber es gibt zwei Mängel der Schwere 3, die vor dem Abschluss behoben werden sollten.**  ([Bericht](docs/pruefberichte/20261202-171140-designer-a069b9781736ba196.md)) |

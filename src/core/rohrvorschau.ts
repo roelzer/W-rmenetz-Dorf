@@ -22,7 +22,7 @@ export interface RohrVorschau {
  * Leitung angeschlossen und sollen deshalb schon in die Größe eingehen (Simon: „um alle Häuser versorgen zu können“).
  * Gekündigte Häuser und Häuser im Neubau zählen nicht.
  */
-function zaehlt(o: Objekt): boolean {
+export function zaehltFuerVorschau(o: Objekt): boolean {
   return istKunde(o) || (KATALOG[o.typ].kategorie === 'haus' && !!o.ohne_station && istAktiv(o) && !o.gekuendigt);
 }
 
@@ -34,15 +34,20 @@ export function rohrVorschau(netz: Netz, objekte: readonly Objekt[], feld: numbe
   if (!netz.tiefe.has(feld)) return null;
   let last_kw = 0, haeuser = 0;
   for (const o of objekte) {
-    if (!zaehlt(o)) continue;
+    if (!zaehltFuerVorschau(o)) continue;
     const a = netz.anschluss.get(o.id);
     if (!a || a.feld === KEIN_FELD) continue;
     for (let f = a.feld; f !== KEIN_FELD; f = netz.eltern.get(f) ?? KEIN_FELD) {
       if (f === feld) { last_kw += bedarfKw(o); haeuser++; break; }
     }
   }
-  const noetig = LEITUNGEN.find((t) => (KATALOG[t].kapazitaet_kw as number) * netz.spreizung_faktor >= last_kw) ?? null;
-  return { last_kw, haeuser, noetig };
+  return { last_kw, haeuser, noetig: kleinsteLeitung(netz, last_kw) };
+}
+
+/** Kleinste Leitung des Katalogs, die `last_kw` trägt (Katalog × Spreizungsfaktor wie die Netzrechnung); null = keine.
+ *  NR24-Vorschau und NR29-Bauvorschlag nutzen dieselbe Regel, damit der Vorschlag nie eine andere Größe nennt als die Vorschau. */
+export function kleinsteLeitung(netz: Netz, last_kw: number): TypId | null {
+  return LEITUNGEN.find((t) => (KATALOG[t].kapazitaet_kw as number) * netz.spreizung_faktor >= last_kw) ?? null;
 }
 
 /** „25er-Leitung“ → „25er“. */

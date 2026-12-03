@@ -22,6 +22,8 @@ import { Kamera } from './kamera';
 import type { Maler, Punkt } from './maler';
 import { bodenSchluessel, fremdEinblendungMerken } from './szene-schluessel';
 import { dreieckKante, dreieckMitte } from './ueberlast';
+import { schildVerdeckt, zeichneLeistungSchilder, type SchildRechteck } from './leistung';
+import { zeichneVorschlag } from './vorschlag';
 
 // Bestehende Aufrufer (Tests) holen `blase` weiter hier.
 export { blase };
@@ -101,6 +103,8 @@ export interface Szene {
   ueberlast_vorschau?: { felder: number[]; typ: TypId };
   /** NR27 (DESIGN 14.5 „Falsch ziehen“): zuletzt abgelehntes Nordzonenfeld, rot bis `bis_ms` (Spieluhr wie `jetzt_ms`) */
   abgelehnt_feld?: { x: number; y: number; bis_ms: number };
+  bau_vorschlag?: { felder: ReadonlyArray<{ x: number; y: number; typ: TypId; bahn: boolean }> }; // NR29 (DESIGN 16.2), nur bei offener Zeichenleiste
+  leistung_schilder?: ReadonlyArray<{ x: number; y: number; text: string; typ?: TypId; felder?: ReadonlyArray<{ x: number; y: number }> }>; // NR25 (DESIGN 16.3), nach Last absteigend
 }
 
 /** So lange steht das rote Feld nach einer Ablehnung (Auftrag P5c: 600–800 ms; DESIGN 14.5 nennt keine Zeit). */
@@ -410,6 +414,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   // nie in der zwischengespeicherten Bodenebene. Beim Planen müssen die Streifen (F3) über dem zweiten Durchgang liegen.
   const tutorial = tutorialLage(m, s);
   zeichneTutorialUnten(m, k, s, tutorial, !durchsicht);
+  const marken = zeichneVorschlag(m, k, s, rohrBreite, 'band'); // NR29 (DESIGN 16.2): im Zeichenmodus liegen die Leitungen darüber (durchsicht), unter Gebäuden
 
   // Auswahlring
   const sel = s.auswahl_id != null ? s.objekte.find((o) => o.id === s.auswahl_id) : undefined;
@@ -452,6 +457,11 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   let dunst_offen = dunst_heben > 0;
   const dunstHeben = (): void => { if (dunst_offen) { dunst_offen = false; dunst(dunst_heben); } };
   const oben: Array<() => void> = [];
+  /** T1 (Designer-Treue): Flächen von Blasen und Warndreiecken; die Leistungsschilder weichen ihnen aus. */
+  const sperren: SchildRechteck[] = [];
+  const blasenFlaeche = (cx: number, y: number): void => { const r = tw * 0.17 * 1.3; sperren.push({ x: cx - r - 2, y: y - r - 4, w: 2 * r + 4, h: 2.5 * r + 8 }); };
+  // NR25 (DESIGN 16.3): Trassenschilder als Erstes der oberen Ebene – über Gebäuden, unter Blasen; Haus-kW-Schilder weichen ihnen
+  let trassen: SchildRechteck[] = []; oben.push(() => { zeichneVorschlag(m, k, s, rohrBreite, 'marken'); for (const u of s.ueberlast ?? []) for (const f of u.dreiecke) { const [dx, dy] = dreieckMitte(k, f), kt = dreieckKante(k); sperren.push({ x: dx - kt / 2 - 1, y: dy - kt / 2 - 1, w: kt + 2, h: kt + 2 }); } trassen = zeichneLeistungSchilder(m, k, s, marken, sperren); });
   const erreicht = new Map((s.erreicht ?? []).map((e) => [e.id, e.seit_ms]));
   // NR27 (DESIGN 14.2, 14.3): Masten mit Fahrdraht und die Wagen des Zugs nach Tiefe zwischen die Objekte einsortiert (beide
   // Listen sind sortiert). Kein Zug bei weniger Bewegung/Sparmodus: ein stehender Zug sähe wie eine Störung aus.
@@ -496,10 +506,11 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
       // NR13: „Erreicht“-Zeichen statt der Kunden-Blase; Federn nach der Uhr, bei „Weniger Bewegung“ ohne
       const seit_ms = erreicht.get(o.id)!;
       const federn = m.reduziert ? 0 : Math.max(0, 1 - (s.jetzt_ms - seit_ms) / FEDERN_MS);
-      oben.push(() => zeichneBlase(m, cx, topY, 'erreicht', federn));
+      blasenFlaeche(cx, topY); oben.push(() => zeichneBlase(m, cx, topY, 'erreicht', federn));
     } else if (s.ziel?.stecker.includes(o.id)) {
       // NR20 B4: Ziel-Stecker auf dem Platz des „Erreicht“-Zeichens; F2: blass, damit die Zielscheibe im Band das hellste Ziel ist
       const blass = !!s.stecker_blass || !!s.stecker_blass_ids?.includes(o.id);
+      blasenFlaeche(cx, topY);
       oben.push(() => {
         if (blass) X.globalAlpha = FAKTOR.geist_ruhend;
         zeichneBlase(m, cx, topY, 'ziel');
@@ -508,7 +519,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
     } else if (s.spiel && !s.ruhe) {
       // NR20 B1: In Kapitel 3 ruhen die übrigen Kunden-Blasen
       const b = blase(s.spiel, s.netz, o, st.warm, angeschlossen);
-      if (b) oben.push(() => zeichneBlase(m, cx, topY, b));
+      if (b) { blasenFlaeche(cx, topY); oben.push(() => zeichneBlase(m, cx, topY, b)); }
     }
     // A25: Verbrauch jedes Kunden als kleines Schild am Fuß des Gebäudes
     const DK = KATALOG[o.typ];
@@ -522,6 +533,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
         const g = DK.kategorie === 'gross' ? 12 : 11;
         X.font = `700 ${g}px "Manrope",system-ui,sans-serif`;
         const w = X.measureText(txt).width + g * 1.6, hgt = g * 1.5;
+        if (schildVerdeckt(trassen, fx - w / 2, fy - hgt / 2, w, hgt)) return;
         X.fillStyle = 'rgba(251,250,247,.92)'; X.strokeStyle = 'rgba(31,42,46,.12)'; X.lineWidth = 1;
         m.rundRechteck(fx - w / 2, fy - hgt / 2, w, hgt, 6); X.fill(); X.stroke();
         X.beginPath(); X.arc(fx - w / 2 + g * 0.65, fy, 3, 0, Math.PI * 2); X.fillStyle = punkt; X.fill();

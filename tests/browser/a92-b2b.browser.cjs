@@ -34,6 +34,9 @@ const GROESSEN = [
   { b: 667, h: 375, worte: ['Außen', 'Netz'], kartenFrei: 450 },
 ];
 const ZEICHENLEISTE_PX = 216, LEISTE_HOEHE = 64, ABSCHLUSS_HOEHE = 52, MELDUNG_MAX_H = 74, MELDUNG_RAND = 12, MELDUNG_ABSTAND = 12;
+/** DESIGN.md 16.6 (1), NR25/NR29 P4 (Bauplan NR25-29-30 Nachtrag N7): Bei offener Zeichenleiste beginnt die freie Fläche der
+ *  Meldung rechts der Schalter-Spalte (12 Rand + 48 Schalter + 12 Lücke) bei x = 72; die Mitte liegt in der Mitte von 72 … Leiste. */
+const MELDUNG_LINKS_BEI_ZEICHENLEISTE = 72;
 
 function argumenteLesen(argv) {
   const a = { url: null };
@@ -150,13 +153,15 @@ async function meldungMessen(p, text, reduziert) {
     return { anzahl: alle.length, text: t.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, mitte: mx, unterTag: unter ? unter.tagName.toLowerCase() : null, blattLeft: blatt ? blatt.left : null };
   });
 }
-function meldungPruefen(lage, m, g, freiBis) {
+function meldungPruefen(lage, m, g, freiBis, freiAb = 0) {
   const was = `Meldung ${lage.split('·').pop().trim()}`;
   if (!m) { pruefe(lage, `${was}: sichtbar`, false, 'keine #toast .toast'); return; }
   const frei = freiBis ?? g.b;
+  const mitteSoll = (freiAb + frei) / 2;
   pruefe(lage, `${was}: genau eine`, m.anzahl === 1, `${m.anzahl}`);
-  pruefe(lage, `${was}: Mitte x = ${r1(frei / 2)} ±${TOL_MELDUNG}`, nahe(m.mitte, frei / 2, TOL_MELDUNG), r1(m.mitte));
-  const maxB = freiBis == null ? Math.min(420, g.b - 176) : Math.min(420, frei - 24);
+  pruefe(lage, `${was}: Mitte x = ${r1(mitteSoll)} ±${TOL_MELDUNG}`, nahe(m.mitte, mitteSoll, TOL_MELDUNG), r1(m.mitte));
+  if (freiAb > 0) pruefe(lage, `${was}: linke Kante ≥ ${freiAb} (rechts der Schalter-Spalte, DESIGN 16.6)`, m.left >= freiAb - TOL, r1(m.left));
+  const maxB = freiBis == null ? Math.min(420, g.b - 176) : Math.min(420, frei - freiAb - 24);
   pruefe(lage, `${was}: Breite ≤ ${r1(maxB)}`, m.width <= maxB + TOL, r1(m.width));
   pruefe(lage, `${was}: Höhe ≤ ${MELDUNG_MAX_H}`, m.height <= MELDUNG_MAX_H + TOL, r1(m.height));
   pruefe(lage, `${was}: Unterkante = ${g.h - MELDUNG_RAND} ±${TOL_MELDUNG}`, nahe(m.bottom, g.h - MELDUNG_RAND, TOL_MELDUNG), r1(m.bottom));
@@ -284,7 +289,8 @@ async function lauf(browser, url, server, g, reduziert) {
         const mel = await meldungMessen(p, null, reduziert);
         // die gemessene Meldung muss die des Antippens sein (B6-Hinweis, 12.21 Punkt 1), nicht eine ältere
         pruefe(`${lageBasis} · Zeichenleiste (gesperrt angetippt)`, 'Meldung = B6-Hinweis', !!mel && mel.text.replace(/\s+/g, ' ').trim() === 'Noch nichts gezeichnet. Wähle eine Leitung und zieh sie in der Karte.', mel ? mel.text : 'keine');
-        meldungPruefen(`${lageBasis} · Zeichenleiste (gesperrt angetippt)`, mel, g, m.left);
+        // DESIGN 16.6 (1): freie Fläche der Meldung bei offener Zeichenleiste = x 72 … linke Kante der Leiste
+        meldungPruefen(`${lageBasis} · Zeichenleiste (gesperrt angetippt)`, mel, g, m.left, MELDUNG_LINKS_BEI_ZEICHENLEISTE);
         pruefe(`${lageBasis} · Zeichenleiste (gesperrt angetippt)`, 'Leiste bleibt offen', await leisteMarkieren(p), '');
       }
     }

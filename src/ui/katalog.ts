@@ -185,14 +185,14 @@ export class Katalog {
     const zuTeuer = c.taler != null ? sp.verfuegbareTaler < c.taler : sp.verfuegbareEuro < (c.eur ?? 0);
     const antrag = s.antraege[t];
     // NR13: erst die normale Aktion (Zeichenleiste öffnet), dann die Meldung – so ist die Leiste offen, wenn das Tutorial weiterzählt
-    const leitung = istLeitung(t);
+    const leitung = istLeitung(t), steigtAb = sp.grenzeSteigtAb(t);
     const kind = h('button', { type: 'button', class: `bkarte ${gesperrt || voll ? 'gesperrt' : ''}`, 'aria-label': `${D.name}, ${kostetText}`, 'data-ziel': leitung ? 'leitungskarte' : null, 'data-typ': leitung ? t : null, onclick: () => { this.waehlen(t); if (leitung) this.ui.tutorialMelden({ art: 'tipp', tipp: 'leitungskarte', typ: t }); } },
       katalogBild(t),
       h('span', { class: 'titel' }, D.name),
       h('span', { class: 'werte' }, werte(t)),
       gesperrt ? h('span', { class: 'grund' }, symbol('schloss'), grund)
         // NR27: Bei der Höchststufe gibt es keine nächste Stufe, die mehr erlaubt
-        : voll ? h('span', { class: 'grund' }, `${gesamtLeitungen}/${grenze} · ${sp.hzStufe >= KONSTANTEN.heizzentrale_hoechststufe ? nordHinweisText('HOECHSTSTUFE') : 'mehr ab nächster Stufe'}`)
+        : voll ? h('span', { class: 'grund' }, `${gesamtLeitungen}/${grenze} · ${steigtAb === null ? (sp.hzStufe >= KONSTANTEN.heizzentrale_hoechststufe ? nordHinweisText('HOECHSTSTUFE') : 'Höchstzahl erreicht') : steigtAb === sp.hzStufe + 1 ? 'mehr ab nächster Stufe' : `mehr ab Stufe ${steigtAb}`}`)
           : h('span', { class: `preis ${zuTeuer ? 'zuteuer' : ''}` }, symbol(c.taler != null ? 'taler' : 'geld'), kostetText, !innen && D.kategorie !== 'netz' ? h('span', { class: 'gedaempft' }, ` · ${gesamtLeitungen}/${grenze}`) : null),
       antrag?.stand === 'bewilligt' ? h('span', { class: 'abzeichen' }, chip('−40 % Förderung', 'gruen')) : antrag ? h('span', { class: 'abzeichen' }, chip('Antrag in Prüfung', 'blau')) : null);
     return kind;

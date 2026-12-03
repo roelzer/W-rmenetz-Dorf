@@ -73,32 +73,33 @@ export interface Definition {
 export const KATALOG: Record<TypId, Definition> = {
   hz: {
     name: 'Heizzentrale', groesse: 2, kategorie: 'dorf' /* wird speziell behandelt */,
-    grenze: [1, 1, 1, 1, 1, 1],
-    kosten_eur: [0, 200, 3500, 9000, 20000, 25000],
-    bauzeit_s: [0, 30, 90, 240, 480, 600],
-    plaetze: [2, 3, 4, 5, 6, 8],
+    grenze: [1, 1, 1, 1, 1, 1, 1, 1],
+    // NR31 PLATZHALTER Stufe 7 und 8: Spielwerte, Simon 2026-12-02 bestätigt, kann ändern
+    kosten_eur: [0, 200, 3500, 9000, 20000, 25000, 40000, 60000],
+    bauzeit_s: [0, 30, 90, 240, 480, 600, 800, 1000],
+    plaetze: [2, 3, 4, 5, 6, 8, 8, 8], // Simon 2026-12-03: Stufe 7/8 keine weiteren Plätze, nur größere Anlagen
     beschreibung:
       'Dein Heizhaus. Drinnen stehen die Wärmequellen; die Stufe bestimmt, wie viele hineinpassen und wie groß sie sein dürfen. Ab Stufe 3 wird es auf 3×3 Felder vergrößert.',
   },
   kessel: {
     name: 'Hackschnitzelkessel', kategorie: 'innen',
-    leistung_kw: [60, 90, 130, 180, 240],
-    kosten_eur: [500, 900, 1800, 3500, 7000],
-    bauzeit_s: [8, 25, 60, 150, 300],
+    leistung_kw: [60, 90, 130, 180, 240, 330, 450],
+    kosten_eur: [500, 900, 1800, 3500, 7000, 12000, 18000],
+    bauzeit_s: [8, 25, 60, 150, 300, 420, 540],
     betriebskosten_eur_je_kw_min: 0.4,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'viel Leistung, Holz aus der Region',
     nachteil: 'Brennstoff kostet laufend',
     beschreibung: 'Verbrennt Holzhackschnitzel. Viel Leistung, aber laufende Brennstoffkosten.',
   },
   wpg: {
     name: 'Großwärmepumpe', kategorie: 'innen',
-    leistung_kw: [45, 70, 100, 140, 190],
-    kosten_eur: [1200, 1800, 3200, 6000, 11000],
-    bauzeit_s: [12, 35, 80, 180, 360],
+    leistung_kw: [45, 70, 100, 140, 190, 250, 320],
+    kosten_eur: [1200, 1800, 3200, 6000, 11000, 19000, 30000],
+    bauzeit_s: [12, 35, 80, 180, 360, 480, 600],
     betriebskosten_eur_je_kw_min: 0.15,
     elektrisch: true,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'günstig im Betrieb',
     nachteil: 'teuer in der Anschaffung',
     beschreibung:
@@ -106,12 +107,12 @@ export const KATALOG: Record<TypId, Definition> = {
   },
   ptk: {
     name: 'Power-to-Heat-Kessel', kategorie: 'innen',
-    leistung_kw: [50, 75, 105, 145, 195],
-    kosten_eur: [250, 600, 1300, 2600, 5200],
-    bauzeit_s: [6, 20, 50, 120, 240],
+    leistung_kw: [50, 75, 105, 145, 195, 260, 330],
+    kosten_eur: [250, 600, 1300, 2600, 5200, 9500, 15000],
+    bauzeit_s: [6, 20, 50, 120, 240, 330, 420],
     betriebskosten_eur_je_kw_min: 0.9,
     elektrisch: true,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'sehr günstig zu bauen',
     nachteil: 'Strom ist teuer im Betrieb',
     beschreibung:
@@ -119,34 +120,34 @@ export const KATALOG: Record<TypId, Definition> = {
   },
   pellet: {
     name: 'Pelletkessel', kategorie: 'innen',
-    leistung_kw: [40, 60, 90, 125, 170],
-    kosten_eur: [700, 1200, 2400, 4600, 9000],
-    bauzeit_s: [8, 25, 60, 150, 300],
+    leistung_kw: [40, 60, 90, 125, 170, 220, 280],
+    kosten_eur: [700, 1200, 2400, 4600, 9000, 15000, 24000],
+    bauzeit_s: [8, 25, 60, 150, 300, 420, 540],
     betriebskosten_eur_je_kw_min: 0.55,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'sauber, wenig Asche, wenig Wartung',
     nachteil: 'Pellets kosten mehr als Hackschnitzel',
     beschreibung: 'Verbrennt genormte Holzpellets. Kleiner und pflegeleichter als der Hackschnitzelkessel, aber der Brennstoff ist teurer.',
   },
   gas: {
     name: 'Gas-Spitzenlastkessel', kategorie: 'innen',
-    leistung_kw: [80, 120, 170, 230, 300],
-    kosten_eur: [400, 800, 1600, 3200, 6400],
-    bauzeit_s: [6, 20, 50, 120, 240],
+    leistung_kw: [80, 120, 170, 230, 300, 380, 480],
+    kosten_eur: [400, 800, 1600, 3200, 6400, 11000, 17000],
+    bauzeit_s: [6, 20, 50, 120, 240, 330, 420],
     betriebskosten_eur_je_kw_min: 1.0,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'billig zu bauen, viel Leistung für kalte Tage',
     nachteil: 'fossil: teurer Brennstoff und CO₂',
     beschreibung: 'Erdgaskessel für Lastspitzen an kalten Tagen. Er ist im Spiel die teuerste Quelle und springt deshalb erst an, wenn die anderen Quellen nicht reichen.',
   },
   bhkw: {
     name: 'Biogas-BHKW', kategorie: 'innen',
-    leistung_kw: [35, 55, 80, 110, 150],
+    leistung_kw: [35, 55, 80, 110, 150, 190, 240],
     strom_je_waerme: 0.8,
-    kosten_eur: [2500, 4000, 7000, 12000, 20000],
-    bauzeit_s: [15, 40, 90, 200, 400],
+    kosten_eur: [2500, 4000, 7000, 12000, 20000, 32000, 50000],
+    bauzeit_s: [15, 40, 90, 200, 400, 540, 660],
     betriebskosten_eur_je_kw_min: 0.3,
-    grenze: [9, 9, 9, 9, 9],
+    grenze: [9, 9, 9, 9, 9, 9, 9],
     vorteil: 'macht Strom und Wärme zugleich',
     nachteil: 'teuer in der Anschaffung',
     beschreibung: 'Blockheizkraftwerk: Ein Motor verbrennt Biogas und treibt einen Generator an. Es liefert Strom und Wärme zugleich (Kraft-Wärme-Kopplung). Der Strom senkt die Kosten von Wärmepumpe und Power-to-Heat-Kessel.',
@@ -344,7 +345,10 @@ export const KONSTANTEN = {
   querung_eur_je_feld: 45000,
   /** NR27 PLATZHALTER: Zuschlag auf die Abschnitts-Bauzeit – Prüfung und Bau, vereinfacht zusammengelegt; Spielwert ohne Beleg */
   querung_bau_s: 1440,
-  heizzentrale_hoechststufe: 6,
+  /** NR31: höchste Heizzentralen-Stufe (vorher 6). */
+  heizzentrale_hoechststufe: 8,
+  /** NR31: ab dieser Stufe entsteht das Neubaugebiet Süd – getrennt von der Höchststufe, damit Altstände gleich bleiben (AE-NR31-1). */
+  neubaugebiet_ab_hz_stufe: 6,
   /** Grundkapazität der Kasse in € (ohne Abrechnungsbüro) */
   grundkasse_eur: 150000,
   /** Anteil der Baukosten, der bei bewilligter Förderung zurückfließt */
@@ -488,10 +492,13 @@ export const HZ_ZIELE: ReadonlyArray<{ stufe: number; anschluesse: number; absat
   { stufe: 4, anschluesse: 8, absatz_kw: 140, spreizung_k: 25 },
   { stufe: 5, anschluesse: 11, absatz_kw: 200, spreizung_k: 30 },
   { stufe: 6, anschluesse: 15, absatz_kw: 270, spreizung_k: 30 },
+  // NR31 PLATZHALTER: Spielwerte, Simon 2026-12-02 bestätigt, kann ändern
+  { stufe: 7, anschluesse: 19, absatz_kw: 350, spreizung_k: 30 },
+  { stufe: 8, anschluesse: 24, absatz_kw: 450, spreizung_k: 30 },
 ];
 
 /** PV auf dem Dach der Heizzentrale (A36, Simon: PV gehört an die Heizzentrale, nicht an einzelne Häuser): Leistung in kWp je Heizzentralen-Stufe und Preis je kWp in € (Spielwerte). */
-export const DACH_PV = { kw_je_stufe: [10, 15, 25, 40, 60, 75] as ReadonlyArray<number>, eur_je_kw: 1100 };
+export const DACH_PV = { kw_je_stufe: [10, 15, 25, 40, 60, 75, 75, 75] as ReadonlyArray<number>, eur_je_kw: 1100 };
 
 export const LEITUNGEN: ReadonlyArray<TypId> = ['d25', 'd32', 'd40', 'd50', 'd63', 'd75', 'd90', 'd110', 'd125', 'd140', 'd160'];
 // Bereits installierte Kessel bleiben in alten Spielständen nutzbar.

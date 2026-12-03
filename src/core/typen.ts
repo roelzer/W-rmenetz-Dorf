@@ -66,6 +66,8 @@ export interface Objekt {
   interessent?: boolean;
   /** A36: PV-Anlage auf dem Dach */
   dach_pv?: boolean;
+  /** NR30 (AE-NR30-2): Leitung wurde gebaut oder getauscht, als die Verlustrechnung galt; nur solche verlieren Wärme */
+  mit_verlust?: true;
   /** nur Darstellung: Zeitpunkt für Aufpop-Animation */
   _pop?: number;
 }
@@ -194,6 +196,12 @@ export interface Netz {
   laeuft_mit_kw: Map<InnenQuelle, number>;
   belegung: Int32Array;
   nachId: Map<number, Objekt>;
+  /** NR30: Rohrverlust in echten kW (Leistung). Optional, weil Tests Netz-Literale bauen; gelesen nur über verlust-anzeige.ts */
+  verlust_kw?: number;
+  /** NR30: Rohrverlust je Leitungsfeld in kW (nur Felder mit Verlust) */
+  verlust_kw_feld?: ReadonlyMap<number, number>;
+  /** NR30: Rohrverlust auf der Spiel-Zeitskala (Energie, nur für die Betriebskosten) */
+  verlust_zuschlag_kw?: number;
 }
 
 /** A81: eine Monatsabrechnung über alle Kunden */
