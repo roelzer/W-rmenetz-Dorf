@@ -133,7 +133,7 @@ describe('NR13 neuer Spielstart (P5)', () => {
     const { bestellen } = abschnittBauen(s, z);
     expect(bestellen.ok).toBe(true);
     expect(s.stand.objekte.filter((o) => istLeitung(o) && !o.geplant && !o.bau).length).toBe(6);
-    expect(s.stand.geld_eur).toBe(20_800);
+    expect(s.stand.geld_eur).toBeCloseTo(20_800, 0); // Rohrverlust (NR30) kostet jetzt Cent-Bruchteile Betriebskosten
   });
 });
 

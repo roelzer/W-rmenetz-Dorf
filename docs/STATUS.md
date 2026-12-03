@@ -3,9 +3,9 @@
 **Auftrag:** Heatnet (Wärmenetz-Spiel) · **Zuletzt aktualisiert:** 2026-12-02
 
 
-**Jetzt:** NR25/NR29/NR30/NR31 (Heizzentrale Stufe 7/8) und Bahn-Fix gebaut, geprüft, auf claude/hopeful-cori-3pa92y (Designer-Mängel NR31 behoben, 4648b9b). Verlust-Anzeige unsichtbar bis Simons Freigabe. Offen ohne Simon nichts Unabhängiges mehr: nur kurzer Fotoblick Stufe 7/8 (Designer).
+**Jetzt:** NR25/NR29/NR30/NR31 (Heizzentrale Stufe 7/8) und Bahn-Fix gebaut, geprüft, auf claude/hopeful-cori-3pa92y (Designer-Mängel NR31 behoben, 4648b9b). Freigabe NR30-Verluste von Simon am 2026-12-03 erteilt, Verlust-Anzeige ist an. Stufe 7/8: keine weiteren Plätze, größere Anlagen (Modell 6/7). Offen: Merge nach main (nur auf Simons Wort), Fotoblick Stufe 7/8.
 **Als Nächstes:** Simon: Dämmklasse NR30-F1, Frage S1 (Zuleitung zu dünn), Wissenssatz S3, Fachtexte NR27, Spielwerte, Handy-Messung NR29. Offen: Browser-Abnahme schon vorher rot (14 Punkte), T-Stück abgeschnitten ab Stufe 4. Geburtstagstafel zurückgestellt.
-**Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 97 % (nur Freigabe NR30 offen)
+**Fortschritt:** NR27 ca. 98 %; NR25/29/30 ca. 97 % (Freigabe NR30 erteilt)
 **App:** https://heatville.pages.dev
 
 Annahme NR24 (2026-11-12): Die Vorschau steht nicht im Tutorial (dort erklärt Simon die Größen) und zählt auch Häuser ohne Übergabestation mit, die an der Leitung liegen.

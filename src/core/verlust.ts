@@ -7,7 +7,7 @@
 import { KONSTANTEN, VOLLLASTSTUNDEN, type TypId } from './katalog';
 
 /** Nur mit Simons Zeile „NR30-Verluste“ in .claude/freigaben.md auf true (AE-NR30-1). */
-export const VERLUST_FREIGEGEBEN: boolean = false;
+export const VERLUST_FREIGEGEBEN: boolean = true;
 
 /** Mittlere Erdreichtemperatur in °C, ENERPIPE TI 10/26 S. 14 (Berechnungsgrundlage der Tabellen). */
 export const ERDREICH_C = 10;

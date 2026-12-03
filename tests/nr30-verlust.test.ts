@@ -13,8 +13,8 @@ import {
 } from '../src/core/verlust';
 
 describe('NR30 Formel und Tabelle (verlust.ts)', () => {
-  it('test_nr30_ohne_freigabe_schalter_aus', () => {
-    expect(VERLUST_FREIGEGEBEN).toBe(false);
+  it('test_nr30_freigabe_schalter_an: Simon hat am 2026-12-03 freigegeben (Zeile in .claude/freigaben.md)', () => {
+    expect(VERLUST_FREIGEGEBEN).toBe(true);
   });
 
   it('test_nr30_formel_25er: 0,1395 W/(m·K) × (60 − 10) K × 10 m = 69,75 W', () => {
@@ -77,9 +77,9 @@ const strang = (typ: TypId, n: number, extra: Partial<Objekt> = mitV): Objekt[] 
 const SPIELJAHR_MIN = SPIELJAHR_MS / 60_000;
 
 describe('NR30 Verlust im Netz (netz.ts)', () => {
-  it('test_nr30_ohne_option_kein_verlust: Standard = VERLUST_FREIGEGEBEN (aus) und verlust: false → genau 0', () => {
+  it('test_nr30_ohne_option_kein_verlust: verlust: false → genau 0', () => {
     const objekte = dorf(...strang('d63', 10), neu('efh', 22, 10));
-    for (const n of [berechneNetz(objekte, [quelle('kessel', 5)], 2), berechneNetz(objekte, [quelle('kessel', 5)], 2, 75, undefined, { verlust: false })]) {
+    for (const n of [berechneNetz(objekte, [quelle('kessel', 5)], 2, 75, undefined, { verlust: false })]) {
       expect(n.verlust_kw).toBe(0);
       expect(n.verlust_zuschlag_kw).toBe(0);
       expect(n.betriebskosten_eur_min).toBe(4); // 10 kW × 0,4 €
