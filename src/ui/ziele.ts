@@ -1,4 +1,4 @@
-import { AUFTRAEGE } from '../core/auftraege';
+import { AUFTRAEGE, dorfzielAuftrag, type Auftrag } from '../core/auftraege';
 import type { Spiel } from '../core/spiel';
 import { kasten, knopf, zeile } from './bausteine';
 import { blattOeffnen } from './blatt';
@@ -23,9 +23,12 @@ export function zieleOeffnen(spiel: Spiel, zurHeizzentrale: () => void): void {
   const auftraege = kasten('Offene Dorfaufträge');
   auftraege.append(h('p', { class: 'gedaempft' }, 'Dorfaufträge bringen Dorftaler. Für den Ausbau zählen die Voraussetzungen oben.'));
   const offen = AUFTRAEGE.filter((a) => !spiel.stand.erledigt[a.id]);
-  if (offen.length) {
-    for (const a of offen) auftraege.append(zeile(a.text, `+${a.taler} Taler`));
-  } else auftraege.append(h('p', {}, 'Alle Aufträge erledigt.'));
+  const eintrag = (a: Auftrag): void => {
+    auftraege.append(zeile(a.text, `+${a.taler} Taler`), h('p', { class: 'gedaempft' }, `${a.geber}: ${a.satz}`));
+  };
+  if (offen.length) offen.forEach(eintrag);
+  else if (spiel.stand.dorfziel) eintrag(dorfzielAuftrag(spiel.stand.dorfziel));
+  else auftraege.append(h('p', {}, 'Alle Aufträge erledigt.'));
   blatt.inhalt.append(ausbauZieleKasten(spiel),
     h('div', { class: 'knopfreihe' }, knopf('Zur Heizzentrale', zurHeizzentrale, 'los')), auftraege);
 }

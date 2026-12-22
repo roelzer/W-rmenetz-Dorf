@@ -99,6 +99,10 @@ export interface Abschnitt {
   mit_querung?: true;
 }
 
+export type DorfzielArt = 'haeuser' | 'deko' | 'kasse' | 'abrechnung';
+/** `deko_marke`: höchstes bisher gestelltes Deko-Ziel – Abreißen und neu Aufstellen bringt so keine Taler. */
+export interface Dorfziel { nr: number; art: DorfzielArt; soll: number; deko_marke?: number }
+
 export interface Spielstand {
   version: 3;
   name: string;
@@ -159,6 +163,8 @@ export interface Spielstand {
   gemocht: Record<string, boolean>;
   quelle_gewaehlt: boolean;
   deko_anzahl: number;
+  /** V3: laufendes Dorfziel nach den festen Aufträgen; fehlt bei älteren Ständen und wird dann neu gestellt. */
+  dorfziel?: Dorfziel;
 }
 
 /** Ergebnis der Netzberechnung für einen Zustand. */

@@ -11,12 +11,15 @@ const SCHLUESSEL = 'waermedorf-einstellungen-v1';
 
 /** `leistung_anzeigen`/`vorschlag_anzeigen` (NR25/NR29, AE-NR29-3) sind optional: Ältere Speicherstände kennen sie nicht.
  *  Gelesen werden sie nur über `leistungAn`/`vorschlagAn`, die den Standard kennen. */
-export interface Einstellungen { weniger_bewegung: boolean; kw_anzeigen: boolean; sparmodus: boolean; leistung_anzeigen?: boolean; vorschlag_anzeigen?: boolean }
+export interface Einstellungen { weniger_bewegung: boolean; kw_anzeigen: boolean; sparmodus: boolean; leistung_anzeigen?: boolean; vorschlag_anzeigen?: boolean; ton?: boolean }
 
 /** Leistung je Leitung: Standard aus – dann gilt das heutige Bild (Abnahme NR25). */
 export const leistungAn = (e: Einstellungen): boolean => e.leistung_anzeigen === true;
 /** Bauvorschlag: Standard an (Simon: „soll gezeigt werden“, Bauplan NR25-29-30 Entscheidung 6). */
 export const vorschlagAn = (e: Einstellungen): boolean => e.vorschlag_anzeigen !== false;
+
+/** V1: Ton ist an, solange er nicht ausgeschaltet wurde. */
+export const tonAn = (e: Einstellungen): boolean => e.ton !== false;
 
 const abonnenten: Array<(e: Einstellungen) => void> = [];
 /** Wer Einstellungen nur liest (Bildschleife), erfährt hier jede Änderung – egal, wer sie schreibt. */
@@ -30,6 +33,7 @@ export function einstellungenLesen(): Einstellungen {
   // Nur echte Wahrheitswerte übernehmen: Der Speicher kommt von außen und kann von Hand verändert sein.
   if (typeof gespeichert.leistung_anzeigen === 'boolean') e.leistung_anzeigen = gespeichert.leistung_anzeigen;
   if (typeof gespeichert.vorschlag_anzeigen === 'boolean') e.vorschlag_anzeigen = gespeichert.vorschlag_anzeigen;
+  if (typeof gespeichert.ton === 'boolean') e.ton = gespeichert.ton;
   return e;
 }
 
@@ -66,9 +70,13 @@ export function einstellungenOeffnen(ui: Ui, e: Einstellungen, geaendert: (e: Ei
     h('label', { for: 'dorfname', class: 'gedaempft' }, 'Dorfname'), name,
     h('label', { for: 'spielername', class: 'gedaempft' }, 'Dein Name (so sprechen dich Philipp, Laura und die Techniker an)'), spieler,
     h('label', { class: 'schalter', for: 'bewegung' }, bewegung, 'Weniger Bewegung'),
-    h('p', { class: 'gedaempft' }, 'Rauch, Wasser und Münzflug stehen still. Wichtige Hinweise bleiben sichtbar.'),
+    h('p', { class: 'gedaempft' }, 'Rauch, Wasser, Spaziergänger und Münzflug stehen still oder verschwinden. Wichtige Hinweise bleiben sichtbar.'),
     h('label', { class: 'schalter', for: 'sparmodus' }, spar, 'Sparmodus'),
     h('p', { class: 'gedaempft' }, '30 Bilder/s, keine Hintergrund-Animationen, etwas geringere Schärfe – für ältere Handys'),
+    h('div', { class: 'kasten' }, h('h3', {}, 'Ton'),
+      h('p', { class: 'gedaempft' }, 'Kurze Klänge beim Antippen, Bauen und wenn ein Haus warm wird.'),
+      h('div', { class: 'knopfreihe' }, ...([['Ton an', true], ['Ton aus', false]] as const).map(([name, an]) =>
+        knopf(name, () => { e.ton = an; einstellungenSchreiben(e); geaendert(e); ui.toast(name); b.zu(); }, tonAn(e) === an ? 'gewaehlt' : '', { klein: true })))),
     h('div', { class: 'kasten' }, h('h3', {}, 'Spieltempo'),
       h('p', { class: 'gedaempft' }, 'Für Vorführungen: Die Spielzeit läuft schneller. Normal ist das vorgesehene Tempo.'),
       h('div', { class: 'knopfreihe' }, ...tempoStufen(istEntwickler(ui.spiel.stand)).map((t) => knopf(t.name, () => { tempoSetzen(t.faktor); ui.toast(`Tempo: ${t.name}`); b.zu(); }, tempo() === t.faktor ? 'gewaehlt' : '', { klein: true })))),
