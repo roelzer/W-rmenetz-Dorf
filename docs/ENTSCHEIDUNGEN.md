@@ -375,3 +375,8 @@ Format: `- Datum | was entschieden | warum | was es kostet, wenn es falsch ist`
 - NR30 F1 Dämmklasse: Platzhalter „kleinste Mantelgröße je Größe“ bleibt, im Spiel „vereinfacht“. S1: Warntext reicht vorläufig. S3: kein Wissenssatz. Die Freigabezeile „NR30-Verluste“ trägt weiter nur Simon ein (Schalter VERLUST_FREIGEGEBEN bleibt false).
 - Designer-Nacharbeit T2, T3, T4, T5 gebaut; T1 (Schild weicht Hausblase aus) folgt.
 - 2026-12-03 – Heizzentrale Stufe 7/8 ohne zusätzliche Plätze (bleibt 8), stattdessen größere Wärmeerzeuger (Modell 6/7) ab Stufe 7/8 – Simon: „nicht noch mehr Kessel, nur größere“
+
+## 2026-12-22 – Spielplan V1–V4 gebaut (Entscheidungen Claude nach Empfehlung)
+- Ton ist von Anfang an an, abschaltbar in den Dorf-Einstellungen (zwei Knöpfe wie beim Spieltempo), erst nach der ersten Berührung.
+- Dorfziele: Häuser warm, Deko, Kassenstand, sonst nächste Monatsabrechnung; je 5 Dorftaler; optionales Feld `dorfziel` im Spielstand.
+- Spaziergänger und Vögel entfallen bei „Weniger Bewegung“ und im Sparmodus.

@@ -39,6 +39,7 @@ import { T } from './ui/tokens';
 import { tempo } from './tempo';
 import { meldungenStumm, meldungOffen, toast, toastDauer_ms, toastWichtig } from './ui/toast';
 import { bahnTutorialOffen, bahnTutorialZeigen } from './ui/bahn-tutorial';
+import { ton } from './ui/ton';
 
 const N = KONSTANTEN.feldanzahl;
 /** Bauplan NR13 P4: Abstand nach [Los geht’s], bevor aufgesparte Hinweise kommen */
@@ -914,6 +915,7 @@ export class Steuerung implements Ui {
     this.spiel.bis(jetzt_ms);
     this.kamera.kartenHoehe = this.spiel.kartenHoehe;
     this.ereignisse();
+    ton.beobachten(this.spiel);
     if (oberflaeche_ms - this.letzterAuftragMs > 1000) { this.letzterAuftragMs = oberflaeche_ms; this.auftrag = pruefeAuftraege(this.spiel); this.ereignisse(); }
     if (oberflaeche_ms - this.letzteHudMs > 250) { this.letzteHudMs = oberflaeche_ms; this.hudJetzt(); this.kontextUi.aktualisieren(); }
     // A92: Restzeit des Bauabschnitts im Baumenü; einmal je Sekunde reicht für eine Sekundenanzeige und schont die Bildrate (A90)
@@ -1361,6 +1363,7 @@ export class Steuerung implements Ui {
   private ereignisse(): void {
     const ruhig = this.einstellungen.weniger_bewegung;
     for (const ev of this.spiel.ereignisse.splice(0)) {
+      ton.ereignis(ev);
       if (ev.art === 'hinweis') { if (bahnTutorialOffen()) this.nachBahnTutorialMeldungen.push(ev.text); else toast(ev.text); }
       else if (ev.art === 'sprecher') sprecherZeigen(ev.figur, ev.text);
       else if (ev.art === 'schritt') this.mitSchliessen(() => this.anleitung?.schritt(ev));

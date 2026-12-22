@@ -24,8 +24,10 @@ import { tempoBegrenzen, tempoSpeichern, uhr } from './tempo';
 import { bildSchritte, fehlerMelder } from './bildschutz';
 import { aktualisierungPruefen } from './update';
 import { installationStarten } from './ui/installation';
+import { tonEinrichten } from './ui/ton';
 
 tokensAnwenden();
+tonEinrichten(document);
 /** Nur lesen: Änderungen kommen über beiEinstellungsAenderung; geschrieben wird von der Oberfläche, nie von hier. */
 let einstellungen: Einstellungen = einstellungenLesen();
 vorspannZeigen(einstellungen.weniger_bewegung);

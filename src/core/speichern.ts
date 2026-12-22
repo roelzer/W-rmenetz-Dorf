@@ -86,6 +86,14 @@ function werteReparieren(d: Rohstand & { objekte: unknown[] }, jetzt_ms: number)
   return [...new Set(repariert)];
 }
 
+/** V3: Ein unlesbares Dorfziel wird verworfen und beim nächsten Prüfen neu gestellt. */
+function dorfzielAufraeumen(stand: Spielstand): void {
+  if (stand.dorfziel === undefined) return;
+  const z = stand.dorfziel as { nr?: unknown; art?: unknown; soll?: unknown } | null;
+  const ok = !!z && Number.isInteger(z.nr) && (z.nr as number) >= 1 && istZahl(z.soll) && ['haeuser', 'deko', 'kasse', 'abrechnung'].includes(z.art as string);
+  if (!ok) delete stand.dorfziel;
+}
+
 /**
  * NR18: Die automatische Wegsuche ist weg, ihr Merkmal `gruppe` (gemeinsam zurücknehmen) auch. Ein geplanter Ersatz gilt nur
  * an einer gebauten Leitung, mit einem dickeren Leitungstyp und einer Zahl als Nummer – alles andere würde das Netz mit einem
@@ -224,6 +232,7 @@ export function ladenMitBefund(text: string | null, jetzt_ms: number): { stand: 
       if (karteAnpassen(d as Spielstand)) migriert = true;
       // nach karteAnpassen, damit die Häuser an ihrem endgültigen Platz geprüft werden
       nr13Aufraeumen(d as Spielstand);
+      dorfzielAufraeumen(d as Spielstand);
       // A86: Wer den alten Vorgabenamen behalten hat, bekommt den fiktiven Dorfnamen (selbst gewählte Namen bleiben).
       // Bewusst kein 'migriert': der Start-Hinweis dazu spricht von Straßen und Fluss; der neue Name wird beim nächsten Speichern geschrieben.
       if ((d as Spielstand).name === 'Hilpoltstein') (d as Spielstand).name = ortHolen((d as Spielstand).ort).name;

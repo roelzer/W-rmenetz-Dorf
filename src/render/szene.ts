@@ -24,6 +24,7 @@ import { bodenSchluessel, fremdEinblendungMerken } from './szene-schluessel';
 import { dreieckKante, dreieckMitte } from './ueberlast';
 import { schildVerdeckt, zeichneLeistungSchilder, type SchildRechteck } from './leistung';
 import { zeichneVorschlag } from './vorschlag';
+import { anzahlSpaziergaenger, spaziergaenger, zeichneSpaziergaenger, zeichneVoegel } from './belebung';
 
 // Bestehende Aufrufer (Tests) holen `blase` weiter hier.
 export { blase };
@@ -472,6 +473,20 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
     for (const teil of zug ? zugTeile(zug) : []) bahnTeile.push({ tiefe: zugTeilTiefe(k, teil), zeichne: () => zeichneZugTeil(m, k, teil) });
     bahnTeile.sort((a, b) => a.tiefe - b.tiefe);
   }
+  // V2: Spaziergänger nach Tiefe zwischen die Gebäude (und Masten) einsortiert; nie bei weniger Bewegung oder im Tutorial
+  if (s.spiel && !m.reduziert && !s.ruhe && s.strassen?.length) {
+    const tabu = new Set<string>([...(s.fluss ?? []), ...(s.bahn ?? [])].map(([x, y]) => `${x},${y}`));
+    for (const o of s.objekte) {
+      if (istLeitung(o.typ)) continue;
+      for (let dy = 0; dy < groesse(o); dy++) for (let dx = 0; dx < groesse(o); dx++) tabu.add(`${o.x + dx},${o.y + dy}`);
+    }
+    const warm = s.objekte.filter((o) => KATALOG[o.typ].kategorie === 'haus' && s.netz.warm.has(o.id)).length;
+    for (const p of spaziergaenger(s.strassen, tabu, m.zeit_s, anzahlSpaziergaenger(warm))) {
+      const [rx, ry] = k.dreheFeld(p.x, p.y), [px, py] = k.mitte(p.x, p.y);
+      bahnTeile.push({ tiefe: rx + ry + 1, zeichne: () => zeichneSpaziergaenger(m, px, py, p) });
+    }
+    bahnTeile.sort((a, b) => a.tiefe - b.tiefe);
+  }
   let naechsterMast = 0;
   const mastenBis = (grenze: number): void => {
     while (naechsterMast < bahnTeile.length && bahnTeile[naechsterMast].tiefe < grenze) bahnTeile[naechsterMast++].zeichne();
@@ -543,6 +558,7 @@ export function zeichneSzene(m: Maler, k: Kamera, s: Szene, effekte: Effekte, dt
   }
   dunstHeben();
   mastenBis(Infinity);
+  if (s.spiel && !m.reduziert && !s.ruhe) zeichneVoegel(m, k.breite, k.hoehe);
   const hzObj = heizzentrale(s.objekte);
   const innenBau = s.innen.find((q) => q.bau);
   if (s.spiel && innenBau?.bau && hzObj) {

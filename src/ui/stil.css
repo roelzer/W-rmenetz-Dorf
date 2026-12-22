@@ -303,6 +303,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Solange ein Blatt offen ist, treten Rundbuttons und Zoom zurück (M3) */
 .blatt-offen .runde,.blatt-offen .zoom{display:none}
+/* V4: Der Installationshinweis liegt nie über einem offenen Blatt – auch nicht, wenn er schon vorher da war. */
+body.blatt-offen .install-hinweis{display:none}
 
 /* ---------- Nur Querformat (Entscheidung Simon, 2026-11-04) ---------- */
 #drehen{display:none;position:absolute;inset:0;z-index:10;background:var(--farbe-karte-hintergrund);place-content:center;text-align:center;padding:var(--abstand-px-4)}
