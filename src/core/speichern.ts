@@ -92,6 +92,7 @@ function dorfzielAufraeumen(stand: Spielstand): void {
   const z = stand.dorfziel as { nr?: unknown; art?: unknown; soll?: unknown } | null;
   const ok = !!z && Number.isInteger(z.nr) && (z.nr as number) >= 1 && istZahl(z.soll) && ['haeuser', 'deko', 'kasse', 'abrechnung'].includes(z.art as string);
   if (!ok) delete stand.dorfziel;
+  else if (stand.dorfziel.deko_marke !== undefined && !istZahl(stand.dorfziel.deko_marke)) delete stand.dorfziel.deko_marke;
 }
 
 /**

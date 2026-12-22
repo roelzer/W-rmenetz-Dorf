@@ -57,20 +57,22 @@ const dekoGrenze = (s: Spiel): number => (Object.keys(KATALOG) as TypId[])
 
 /** Das nächste erreichbare Ziel; die Monatsabrechnung geht immer. */
 function neuesDorfziel(s: Spiel, nr: number): Dorfziel {
+  const marke = s.stand.dorfziel?.deko_marke;
+  const merke = marke === undefined ? {} : { deko_marke: marke };
   for (let i = 0; i < REIHE.length; i++) {
     const art = REIHE[(nr - 1 + i) % REIHE.length];
     if (art === 'haeuser') {
       const ist = warmeHaeuser(s);
-      if (ist < s.stand.objekte.filter((o) => istHaus(o.typ)).length) return { nr, art, soll: ist + 1 };
+      if (ist < s.stand.objekte.filter((o) => istHaus(o.typ)).length) return { nr, art, soll: ist + 1, ...merke };
     } else if (art === 'deko') {
-      const soll = dekoStuecke(s) + 2;
-      if (soll <= Math.floor(dekoGrenze(s) / 2)) return { nr, art, soll };
+      const soll = Math.max(dekoStuecke(s), marke ?? 0) + 2;
+      if (soll <= Math.floor(dekoGrenze(s) / 2)) return { nr, art, soll, deko_marke: soll };
     } else {
       const soll = Math.ceil((s.stand.geld_eur + KASSE_SCHRITT_EUR) / 500) * 500;
-      if (soll <= s.kassengrenze_eur()) return { nr, art, soll };
+      if (soll <= s.kassengrenze_eur()) return { nr, art, soll, ...merke };
     }
   }
-  return { nr, art: 'abrechnung', soll: (s.stand.letzte_abrechnung?.monat ?? 0) + 1 };
+  return { nr, art: 'abrechnung', soll: (s.stand.letzte_abrechnung?.monat ?? 0) + 1, ...merke };
 }
 
 export function dorfzielAuftrag(z: Dorfziel): Auftrag {

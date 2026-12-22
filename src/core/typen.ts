@@ -100,7 +100,8 @@ export interface Abschnitt {
 }
 
 export type DorfzielArt = 'haeuser' | 'deko' | 'kasse' | 'abrechnung';
-export interface Dorfziel { nr: number; art: DorfzielArt; soll: number }
+/** `deko_marke`: höchstes bisher gestelltes Deko-Ziel – Abreißen und neu Aufstellen bringt so keine Taler. */
+export interface Dorfziel { nr: number; art: DorfzielArt; soll: number; deko_marke?: number }
 
 export interface Spielstand {
   version: 3;

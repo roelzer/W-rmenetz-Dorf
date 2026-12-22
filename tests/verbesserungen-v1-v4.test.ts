@@ -8,6 +8,7 @@ import { ladenMitBefund, serialisieren } from '../src/core/speichern';
 import { Spiel } from '../src/core/spiel';
 import { neuerSpielstand } from '../src/core/start';
 import { anzahlSpaziergaenger, spaziergaenger, voegel } from '../src/render/belebung';
+import { einstellungenLesen, einstellungenSchreiben, tonAn } from '../src/ui/einstellungen';
 import { KLAENGE, SPERRE_MS, TonSpieler, ereignisAnlass, tonAnlaesse, tonBild, type TonBild } from '../src/ui/ton';
 
 const T0 = 1_000_000;
@@ -41,6 +42,14 @@ describe('V1 Ton', () => {
     aus.entsperren(); aus.spielen('warm');
     new TonSpieler(() => a.ctx, true).spielen('warm');
     expect(a.gestartet).toEqual([]);
+  });
+  it('„Ton aus“ gilt auch nach dem Neuladen', () => {
+    const speicher = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => speicher.get(k) ?? null, setItem: (k: string, v: string) => void speicher.set(k, v) });
+    expect(tonAn(einstellungenLesen())).toBe(true);
+    einstellungenSchreiben({ ...einstellungenLesen(), ton: false });
+    expect(tonAn(einstellungenLesen())).toBe(false);
+    vi.unstubAllGlobals();
   });
   it('ohne Audio-Unterstützung kein Fehler', () => {
     for (const fabrik of [() => null, () => { throw new Error('kein Audio'); }]) {
@@ -88,6 +97,10 @@ describe('V2 Belebung', () => {
       }
     }
   });
+  it('betritt kein belegtes Straßenfeld', () => {
+    const tabu = new Set(ORTE[0].strassen.filter((_, i) => i % 7 === 0).map(([x, y]) => `${x},${y}`));
+    for (let t = 0; t < 300; t += 0.9) for (const p of spaziergaenger(ORTE[0].strassen, tabu, t, 10)) expect(tabu.has(`${Math.round(p.x)},${Math.round(p.y)}`)).toBe(false);
+  });
   it('verträgt eine Bildzeit knapp unter null (erstes Bild)', () => {
     expect(() => spaziergaenger(ORTE[0].strassen, new Set(), -0.004, 10)).not.toThrow();
   });
@@ -121,6 +134,20 @@ describe('V3 Dorfgeschichten', () => {
       expect(s.stand.taler).toBe(taler + DORFZIEL_TALER);
       expect(danach.id).not.toBe(ziel.id);
     }
+  });
+  it('Deko abreißen und neu aufstellen bringt keine Taler', () => {
+    const s = neu(); alleErledigt(s);
+    const da = s.stand.objekte.filter((o) => KATALOG[o.typ].kategorie === 'deko').length;
+    s.stand.dorfziel = { nr: 2, art: 'deko', soll: da + 2, deko_marke: da + 2 };
+    const setze = (): void => { for (let i = 0; i < 2; i++) s.stand.objekte.push({ id: s.stand.naechste_id++, typ: 'blumen', x: 0, y: 0, stufe: 1, bau: null, kasse_eur: 0 }); };
+    setze(); pruefeAuftraege(s);
+    s.stand.objekte = s.stand.objekte.filter((o) => o.typ !== 'blumen');
+    // das nächste Deko-Ziel (nr 5) verlangt mehr als je zuvor
+    s.stand.dorfziel = { ...s.stand.dorfziel!, nr: 4, art: 'kasse', soll: 0 };
+    const z = pruefeAuftraege(s);
+    expect(s.stand.dorfziel!.art).toBe('deko');
+    expect(s.stand.dorfziel!.soll).toBe(da + 4);
+    setze(); expect(z.erfuellt(s)).toBe(false);
   });
   it('alte Spielstände laden unverändert, ein kaputtes Dorfziel fällt weg', () => {
     const s = neu();
