@@ -246,3 +246,4 @@ Ein zweiter Prüflauf ergab bei Z8/Z9 ebenfalls „erfüllt“ (JS 1× 10,2 ms, 
 | 2026-12-03 07:29 | 90d08de | projektleiter | 🟢 | 3089 | 0 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
 | 2026-12-22 07:48 | 4459ac9 | solo | 🔴 | 3084 | 1 | 2026-11-24 / A88-Pruefsumme / docs/ABNAHME_PRUEFSUMMEN.txt, tests/a88-kundenanfr |
 | 2026-12-22 07:54 | a1caf70 | solo | 🔴 | 3087 | 1 | 2026-12-22 / Geburtstagsschild-Test / testloeschung/testzahl: tests/geburtstagss |
+| 2026-12-22 07:55 | 0b5c2c9 | solo | 🟢 | 3087 | 0 | 2026-12-22 / Geburtstagsschild-Test / tests/geburtstagsschild.test.ts, testzahl  |
