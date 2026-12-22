@@ -13,9 +13,9 @@ Eine Plakatwand auf Holzstelzen am Rand der Querstraße Nord, der einzige „Jah
 ## 3. Bildschirme und Zustände
 | Zustand | Tafel im Dorf | Überlagerung (Antippen) | 844×390 | 667×375 |
 |---|---|---|---|---|
-| heute (1) | „Alles Gute zum / 9. Geburtstag, / Phili!“, Lauflicht, Ballons | groß + „Heute feiert das ganze Dorf mit.“ | getestet (Mock-Foto) | getestet |
-| mehrere heute | „… / Phili & Lena!“ | Liste mit Alter | getestet | gelesen (gleiche Regeln) |
-| bald (1–6 Tage) | „Bald Geburtstag / Phili / wird am Samstag 10“, Birnen aus | ganzer Satz mit Datum | getestet | getestet |
+| heute (1) | „Alles Gute zum / 9. Geburtstag, / ein Kind!“, Lauflicht, Ballons | groß + „Heute feiert das ganze Dorf mit.“ | getestet (Mock-Foto) | getestet |
+| mehrere heute | „… / ein Kind & Lena!“ | Liste mit Alter | getestet | gelesen (gleiche Regeln) |
+| bald (1–6 Tage) | „Bald Geburtstag / ein Kind / wird am Samstag 10“, Birnen aus | ganzer Satz mit Datum | getestet | getestet |
 | neutral | „Heatville“ + Rohrnaht + „Wärme fürs ganze Dorf“ | erklärt, wofür die Tafel da ist | getestet | getestet |
 | Bauen/Leitung legen | 40 % durchsichtig, nicht antippbar | – | getestet | gelesen |
 | Zoom 1 … 4 | unter tw 52 nur die große Zeile | – | getestet (Detailreihe) | – |
@@ -32,7 +32,7 @@ Eine Plakatwand auf Holzstelzen am Rand der Querstraße Nord, der einzige „Jah
 2. **Ablauf je Anforderung, alle Zustände?** Ja: 15.9 (sehen, genauer lesen, bauen trotz Tafel, Gebäude aufs Tafelfeld, unglückliche Wege) und 15.3 (heute, mehrere, 4+, bald, morgen, ohne Jahrgang, neutral, keine Tafel, Tutorial, Nachbardorf). Einen Lade- oder Fehlerzustand gibt es nicht, weil die Liste fest im Spiel steht. Hochformat: Es gilt der Dreh-Hinweis wie überall.
 3. **Werte nur aus der Vorgabe?** Ja, bis auf 6 neue Farbwerte und die Maße in `karte.tafel`. Sie stehen als Vorschlag in 15.8. Die alten `geburtstag.konfetti` (Tailwind-Standardfarben) fallen weg; der Schmuck nutzt die vorhandenen Menüfarben.
 4. **Kontrast, Tastatur, Fokus, Tippflächen:** Kontraste nach WCAG-Formel gerechnet (Text 6,7–14,1:1, Name 4,3:1 bei ≥ 24 px). Auf der Sommerwiese hätte der rote Rahmen nur 2,3:1, darum ist eine äußere Konturlinie vorgegeben. Tippfläche 149×77 px, mindestens 44×44; ✕ 44×44; Tastatur über einen unsichtbaren DOM-Knopf mit Fokusring auf dem Canvas; Weniger Bewegung und Sparmodus vorgegeben.
-5. **Echte Texte?** Ja, 18 Texte mit gezählten Längen (höchstens 71 Zeichen, Grenze 90). Echt ist nur „Phili, 26.11.“; „Lena“, „Max“ und „Opa Hans“ sind als Testbeispiele gekennzeichnet.
+5. **Echte Texte?** Ja, 18 Texte mit gezählten Längen (höchstens 71 Zeichen, Grenze 90). Echt ist nur „ein Kind, 26.11.“; „Lena“, „Max“ und „Opa Hans“ sind als Testbeispiele gekennzeichnet.
 6. bis 7. nur `treue` – entfällt.
 8. **Vorbilder und Bewegungssprache:** Die Vorbilder aus Abschnitt 1 (Townscaper, Islanders) und 12 (Genre-Menüs) gelten weiter, ich habe keine neuen gesucht. Übernommenes Prinzip: genau ein Festobjekt, Belohnung in den Details statt Vollbild-Einblendung. Bewegung in 15.6: Lauflicht in 500-ms-Schritten (Takt „langsam“, nicht „flüssig“), ein Konfetti-Puff je App-Start, Überlagerung 240/180 ms.
 
